@@ -1152,7 +1152,7 @@ const sheets = {
     const own = isOwner(t), ed = canEdit(t), mEd = editorOf(t, m.key);
     const role = m.role === 'owner' ? 'Owner' : m.state === 'invited' ? "Invited · hasn't joined yet" : mEd ? 'Editor' : 'Member';
     const acts = [];
-    if (own && !m.me && m.role !== 'owner' && !t.allEdit && m.state === 'in') acts.push(`<button class="opt-row" data-act="toggleeditor" data-k="${esc(m.key)}"><span class="grow">Editor<small>Can create alarms, invite people and edit the team</small></span><span class="tog ${mEd ? 'on' : ''}"></span></button>`);
+    if (own && !m.me && m.role !== 'owner' && !t.allEdit && m.state === 'in') acts.push(`<button class="opt-row" data-act="toggleeditor" data-k="${esc(m.key)}"><span class="grow">Allow them to edit<small>Can create alarms, invite people and edit the team</small></span><span class="tog ${mEd ? 'on' : ''}"></span></button>`);
     if (own && !m.me && !m.fake && m.state === 'in') acts.push(`<button class="opt-row" data-act="askowner" data-k="${esc(m.key)}"><span class="grow">${t.handoff === m.key ? 'Waiting for them to open the app' : 'Make owner'}<small>${t.handoff === m.key ? 'The team moves to their phone next time they open Clique Clock' : "Hand the team to them. You'll stay on as an editor."}</small></span></button>`);
     return `<div class="sheet"><i class="grab"></i><button type="button" class="sheetx" data-act="closesheet" aria-label="Close">${I('x', 18, 2.6)}</button>
       <div style="display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:6px">${av(m, 76)}<div class="h2" style="padding:0;margin-top:10px">${esc(m.name)}${m.me ? ' (you)' : ''}</div><div class="sub" style="margin-top:2px">${role}</div></div>
