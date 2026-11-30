@@ -942,7 +942,7 @@ const views = {
     if (live) top = `<div class="sec">Ringing now</div>` + liveCard(live);
     else if (ups.length) top = `<div class="sec">Next alarm${ups.length > 1 ? 's' : ''}</div>` + carousel('home', ups);
     else if (empty) top = `<form class="start" id="homeJoin" autocomplete="off"><b>Join a team</b><small>Enter the code someone on the team shared with you.</small>
-      <span class="startf"><input id="homeCode" maxlength="6" placeholder="JOIN CODE" autocapitalize="characters" enterkeyhint="go" value="${esc(ui.homeCode || '')}"><button class="go" type="submit" aria-label="Join" ${ui.homeCode ? '' : 'disabled'}>${I('right', 18, 2.6)}</button></span><span class="starterr">${ui.homeErr || ''}</span></form>
+      <span class="startf"><input id="homeCode" maxlength="6" placeholder="CODE" autocapitalize="characters" enterkeyhint="go" value="${esc(ui.homeCode || '')}"><button class="go" type="submit" aria-label="Join" ${ui.homeCode ? '' : 'disabled'}>${I('right', 18, 2.6)}</button></span><span class="starterr">${ui.homeErr || ''}</span></form>
       <button class="fab-in soft solo" data-act="newteam">${I('plus', 19, 2.4)}Create a team instead</button>`;
     else top = `<div class="sec">Next alarm</div><div class="card nonext"><b>No alarms coming up</b><small>${teams.some(canEdit) ? 'Create one and everyone on the team gets it.' : 'Alarms set for your teams show up here.'}</small></div>`;
     return `<div class="scr">
