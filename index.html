@@ -170,6 +170,9 @@ svg{display:block;flex:none}
 .ros span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ros .inv{opacity:.4}
 .teamrow{display:flex;align-items:center;gap:12px;width:100%;background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 8px 30px rgba(40,90,160,.08);border-radius:24px;padding:14px 16px;margin-bottom:10px;transition:transform .12s}
+.tb{display:grid;place-items:center;font-weight:700;line-height:1;flex:none;border-radius:50%}
+.codecard{display:flex;align-items:center;gap:12px;padding:14px 16px}.codecard b{font:600 24px var(--f);letter-spacing:4px}.codecard small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.tprow{display:flex;align-items:center;gap:14px;margin-top:14px}
 .teamrow .sw{width:40px;height:40px;border-radius:50%;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(18,48,74,.1)}
 .teamrow .go{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;flex:none;color:var(--navy)}
 .editbtn{position:absolute;top:18px;right:18px;display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:20px;font:600 14px var(--f);color:inherit;background:var(--chip);border:1px solid var(--chipb);transition:transform .12s}.editbtn:active{transform:scale(.95)}
@@ -454,6 +457,10 @@ const rand = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Ma
 const dkey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const fmt = (hh, mm) => ({ hm: (hh % 12 || 12) + ':' + String(mm).padStart(2, '0'), ap: hh >= 12 ? 'PM' : 'AM' });
 const tcol = c => TEAM_COLORS[c] || TEAM_COLORS[0];
+const okPhoto = v => typeof v === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < 40000 ? v : '';
+// A team's circle: its photo, or its color with the first letter of its name.
+const tbadge = (t, size, id) => { const tc = tcol(t.color), l = ((t.name || '').match(/[A-Za-z0-9]/) || [''])[0].toUpperCase();
+  return `<span class="sw tb" ${id ? `id="${id}"` : ''} style="width:${size}px;height:${size}px;font-size:${Math.round(size * .44)}px;color:${tc[1]};background:${t.photo ? `url(${t.photo}) center/cover` : tc[0]}">${t.photo ? '' : l}</span>`; };
 const tvars = c => { const t = tcol(c); return `--tb:${t[0]};--tf:${t[1]};--ta:${t[2]};--tbs:${t[3]};--tc:${t[1] === '#ffffff' ? '#12304a' : '#ffffff'};--chip:${t[1] === '#ffffff' ? 'rgba(255,255,255,.22)' : 'rgba(18,48,74,.07)'};--chipb:${t[1] === '#ffffff' ? 'rgba(255,255,255,.45)' : 'rgba(18,48,74,.12)'};--ring:${t[3]}`; };
 const shortCoach = n => n.replace(/^coach\s+/i, '');
 
@@ -594,7 +601,7 @@ function teamsAll() {
     m.set(t.id, { id: t.id, name: clean(t.name, 30) || 'Team', color: Math.max(0, Math.min(TEAM_COLORS.length - 1, num(t.color))), code: clean(t.code, 6),
       invited: Array.isArray(t.invited) ? t.invited.filter(x => x && typeof x.key === 'string').map(x => ({ key: x.key, name: clean(x.name, 24) || 'Member', at: num(x.at) })) : [],
       removed: Array.isArray(t.removed) ? t.removed.filter(k => typeof k === 'string') : [],
-      editors: Array.isArray(t.editors) ? t.editors.filter(k => typeof k === 'string') : [], allEdit: !!t.allEdit, skip: t.skip === 'free' ? 'free' : 'ask', handoff: typeof t.handoff === 'string' ? t.handoff : '',
+      editors: Array.isArray(t.editors) ? t.editors.filter(k => typeof k === 'string') : [], allEdit: !!t.allEdit, skip: t.skip === 'free' ? 'free' : 'ask', photo: okPhoto(t.photo), handoff: typeof t.handoff === 'string' ? t.handoff : '',
       at: num(t.at), coachKey, coachName: clean(coachName, 24) || 'Coach' });
   };
   S.ownTeams.forEach(t => add(t, S.key, S.nick));
@@ -1028,8 +1035,31 @@ const views = {
       <div class="card" style="padding:6px 16px">${ms.map(m => `<button class="lrow" style="width:100%;${m.state === 'invited' ? 'opacity:.55' : ''}" data-act="person" data-k="${esc(m.key)}">${av(m, 40)}<div class="grow"><b>${esc(m.name)}${m.me ? ' (you)' : ''}</b></div>${tagOf(m) ? `<span class="tag" style="margin:0">${tagOf(m)}</span>` : ''}<span style="opacity:.35">${I('right', 16, 2.4)}</span></button>`).join('')}</div>
       <div class="sec">Activity</div>
       <div class="card feed" style="padding:6px 16px">${teamFeed(t) || '<div class="empty" style="padding:12px 0">Nothing yet</div>'}</div>
-      <button class="link danger" data-act="askleave">${own ? 'Delete team' : 'Leave team'}</button>
+      ${own ? '' : '<button class="link danger" data-act="askleave">Leave team</button>'}
     </div>`;
+  },
+
+  // Full-screen team settings. Changes save when you leave the screen.
+  editteam: () => {
+    const t = team(ui.teamId), nt = ui.newTeam; if (!t || !nt || nt.edit !== t.id || !canEdit(t)) { ui.view = t ? 'team' : 'home'; return views[ui.view](); }
+    const own = isOwner(t), ms = members(t).filter(m => m.role !== 'owner');
+    return `<form class="scr" id="teamForm" autocomplete="off">
+      <div>${backBtn('editdone')}</div>
+      <div class="h1">Edit team</div>
+      <div class="field" style="margin-top:16px"><input id="teamIn" maxlength="30" placeholder="Team name" value="${esc(nt.name)}" autocapitalize="words" enterkeyhint="done"></div>
+      <div id="tpRow">${tpRow(nt)}</div>
+      <div class="lbl">Team color</div><div class="swatches">${TEAM_COLORS.map((c, i) => `<button type="button" class="swatch ${nt.color === i ? 'on' : ''}" data-color="${i}" style="background:${c[0]}" aria-label="${COLOR_NAMES[i]}" title="${COLOR_NAMES[i]}"></button>`).join('')}</div>
+      <div class="sec">Members<a data-act="invite" data-id="${esc(t.id)}">${I('plus', 15, 2.6)}Invite</a></div>
+      <div class="card ${nt.allEdit ? 'alled' : ''}" id="rosterCard" style="padding:4px 14px">${ms.map(m => `<div class="rost ${nt.removed.includes(m.key) ? 'out' : ''}" data-rk="${esc(m.key)}">${av(m, 36)}<div class="grow"><b>${esc(m.name)}</b>${m.state === 'invited' ? '<small>Invited</small>' : ''}</div>${own ? `<button type="button" class="edchip ${nt.editors.includes(m.key) ? 'on' : ''}" data-ed="${esc(m.key)}" data-en="${esc(m.name)}">${nt.editors.includes(m.key) ? 'Can edit' : 'Let them edit'}</button>` : ''}<button type="button" class="rmbtn" data-rm="${esc(m.key)}" aria-label="${nt.removed.includes(m.key) ? 'Undo' : 'Remove ' + esc(m.name)}">${nt.removed.includes(m.key) ? 'Undo' : I('trash', 18, 2.2)}</button></div>`).join('') || '<div class="empty" style="padding:12px 0">No one else yet</div>'}</div>
+      <div id="ctBox">${contactsHtml(nt)}</div>
+      <div class="sec">Rules</div>
+      ${own ? `<div class="card" style="padding:2px 16px">${allEditRow(nt)}</div>` : ''}
+      ${skipRow(nt)}
+      <div class="sec">Team code</div>
+      <div class="card codecard"><div class="grow"><b>${esc(t.code)}</b><small>Anyone with this code can join.</small></div><button type="button" class="btnsm p-white" data-act="invite" data-id="${esc(t.id)}">${I('qr', 16, 2.2)}Share</button></div>
+      <div class="sub" style="text-align:center;margin-top:22px;font-size:13px">Changes save when you go back.</div>
+      ${own ? '<button type="button" class="link danger" data-act="askleave">Delete team</button>' : ''}
+    </form>`;
   },
 
   invite: () => {
@@ -1077,7 +1107,7 @@ function header(tag) {
 function teamPill(t) {
   const al = alarmsAll().filter(a => a.team === t.id), n = members(t).filter(m => m.state === 'in').length, nx = nextUp(al);
   const f = nx && fmt(nx.a.hh, nx.a.mm);
-  return `<button class="teamrow" data-act="team" data-id="${esc(t.id)}"><span class="sw" style="background:${tcol(t.color)[0]}"></span><div class="grow"><b>${esc(t.name)}</b><small>${nx ? 'Next ' + f.hm + ' ' + f.ap + ' ' + dayLabel(nx.date).replace(/^(Today|Tomorrow)$/, m => m.toLowerCase()) : al.length ? al.length + ' alarms' : 'No alarms yet'} · ${n} ${n === 1 ? 'person' : 'people'}</small></div><span class="go">${I('right', 18, 2.6)}</span></button>`;
+  return `<button class="teamrow" data-act="team" data-id="${esc(t.id)}">${tbadge(t, 40)}<div class="grow"><b>${esc(t.name)}</b><small>${nx ? 'Next ' + f.hm + ' ' + f.ap + ' ' + dayLabel(nx.date).replace(/^(Today|Tomorrow)$/, m => m.toLowerCase()) : al.length ? al.length + ' alarms' : 'No alarms yet'} · ${n} ${n === 1 ? 'person' : 'people'}</small></div><span class="go">${I('right', 18, 2.6)}</span></button>`;
 }
 const teamRow = teamPill;
 function liveCard(lo) {
@@ -1138,12 +1168,14 @@ function askEdit(name, yes) {
 }
 const permAlert = () => `<div class="alertdim"><div class="alert"><div class="at"><b>“Clique Clock” Would Like to Access Your Contacts</b><span>Your contacts who have Clique Clock show up here so you can add them to your team. Nothing is uploaded.</span></div>
   <div class="ab"><button type="button" data-ct="no">Don’t Allow</button><button type="button" data-ct="ok" style="font-weight:600">Allow</button></div></div></div>`;
+const tpRow = nt => `<div class="tprow">${tbadge(nt, 64, 'tbPrev')}<div class="row" style="gap:8px"><label class="btnsm p-white upl">${I('camera', 16, 2.2)}${nt.photo ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" id="teamPhotoIn"></label>${nt.photo ? '<button type="button" class="btnsm p-white" data-tphoto="rm">Remove</button>' : ''}</div></div>`;
 const sheets = {
   newteam: () => {
     const nt = ui.newTeam;
     return `<form class="sheet" id="teamForm" autocomplete="off"><i class="grab"></i><button type="button" class="sheetx" data-act="closesheet" aria-label="Close">${I('x', 18, 2.6)}</button>
       <div class="h2">${nt.edit ? 'Edit team' : nt.addTo ? 'Add people' : 'New team'}</div>
       ${nt.addTo ? '' : `<div class="field" style="margin-top:16px"><input id="teamIn" maxlength="30" placeholder="Team name" value="${esc(nt.name)}" autocapitalize="words"></div>
+      <div id="tpRow">${tpRow(nt)}</div>
       <div class="lbl">Team color</div><div class="swatches">${TEAM_COLORS.map((c, i) => `<button type="button" class="swatch ${nt.color === i ? 'on' : ''}" data-color="${i}" style="background:${c[0]}" aria-label="${COLOR_NAMES[i]}" title="${COLOR_NAMES[i]}"></button>`).join('')}</div>`}
       ${nt.edit ? rosterEdit(nt) : nt.addTo ? '' : `<div class="card" style="padding:2px 16px;margin-top:18px">${allEditRow(nt)}</div>`}
       <div id="ctBox">${contactsHtml(nt)}</div>
@@ -1276,6 +1308,7 @@ function syncTeams() {
       if (clean(e.name, 30)) t.name = clean(e.name, 30);
       if (Number.isInteger(e.color) && e.color >= 0 && e.color < TEAM_COLORS.length) t.color = e.color;
       if (e.skip === 'free' || e.skip === 'ask') t.skip = e.skip;
+      if (typeof e.photo === 'string' && (e.photo === '' || okPhoto(e.photo))) t.photo = e.photo;
       const add = (Array.isArray(e.add) ? e.add : []).filter(a => a && typeof a.key === 'string' && a.key !== S.key && !t.invited.some(b => b.key === a.key)).map(a => ({ key: a.key, name: clean(a.name, 24) || 'Member', at: num(a.at) }));
       const rm = (Array.isArray(e.removed) ? e.removed : []).filter(k => typeof k === 'string' && k !== S.key);
       t.invited = t.invited.filter(m => !rm.includes(m.key)).concat(add);
@@ -1286,7 +1319,7 @@ function syncTeams() {
   }
   // Someone handed me their team.
   for (const t of teamsAll().values()) if (t.handoff === S.key && t.coachKey !== S.key && !S.ownTeams.some(x => x.id === t.id)) {
-    S.ownTeams.push({ id: t.id, name: t.name, color: t.color, code: t.code, invited: t.invited.filter(m => m.key !== S.key).concat({ key: t.coachKey, name: t.coachName, at: 0 }), removed: t.removed,
+    S.ownTeams.push({ id: t.id, name: t.name, color: t.color, photo: t.photo, code: t.code, invited: t.invited.filter(m => m.key !== S.key).concat({ key: t.coachKey, name: t.coachName, at: 0 }), removed: t.removed,
       editors: [...new Set(t.editors.filter(k => k !== S.key).concat(t.coachKey))], allEdit: t.allEdit, at: t.at });
     S.joined = S.joined.filter(x => x !== t.id); changed = true;
     notify({ title: "You're the owner of " + t.name, body: t.coachName + ' handed the team to you.', act: 'team', id: t.id });
@@ -1303,9 +1336,10 @@ function render(force) {
   watch();
   const screen = screenFor();
   const entering = screen !== ui.screen;
+  if (entering && ui.screen === 'editteam') saveEdit();   // leaving team settings saves them
   // Screens with inputs or the time wheel only redraw when something on them is tapped.
   const typing = screen === 'home' && document.activeElement && document.activeElement.id === 'homeCode';
-  const stable = !force && !entering && (typing || Date.now() < ui.swipeUntil || screen === 'name' || screen === 'phone' || screen === 'verify' || screen === 'create' || (ui.sheet && INPUT_SHEETS.has(ui.sheet)));
+  const stable = !force && !entering && (typing || Date.now() < ui.swipeUntil || screen === 'name' || screen === 'phone' || screen === 'verify' || screen === 'create' || screen === 'editteam' || (ui.sheet && INPUT_SHEETS.has(ui.sheet)));
   if (!stable) {
     let html = views[screen]();
     if (ui.sheet && sheets[ui.sheet] && !RING_SCREENS.has(screen) && screen !== 'role' && screen !== 'name' && screen !== 'phone' && screen !== 'verify') html += `<div class="dim" data-act="closesheet"></div>` + sheets[ui.sheet]();
@@ -1386,7 +1420,7 @@ function afterRender(screen) {
       })(); }); }
   if (screen === 'create') { wireWheel(); const ti = document.getElementById('titleIn'); if (ti) ti.addEventListener('input', () => { ui.draft.name = ti.value; }); }
   if (screen === 'invite') drawQR();
-  if (ui.sheet === 'newteam') wireTeamForm();
+  if (ui.sheet === 'newteam' || screen === 'editteam') wireTeamForm();
   if (ui.sheet === 'profile') { const f = document.getElementById('photoIn'); if (f) f.addEventListener('change', () => { const file = f.files && f.files[0]; if (file) setPhoto(file); }); }
   if (ui.sheet === 'code') {
     const f = document.getElementById('codeForm'), i = document.getElementById('codeIn');
@@ -1417,26 +1451,29 @@ function saveEdit() {
   const add = nt.picked.map(k => ({ key: k, name: names[k] || 'Member', at: Date.now() })).filter(a => !tt.invited.some(b => b.key === a.key));
   const name = clean(nt.name, 30) || tt.name;
   const own = isOwner(tt), edChanged = own && (nt.allEdit !== tt.allEdit || nt.editors.join() !== tt.editors.join());
-  if (!(name !== tt.name || nt.color !== tt.color || nt.skip !== tt.skip || add.length || nt.removed.length || edChanged)) return;
+  const photo = nt.photo || '';
+  if (!(name !== tt.name || nt.color !== tt.color || photo !== tt.photo || nt.skip !== tt.skip || add.length || nt.removed.length || edChanged)) return;
   if (own) {
     const t = S.ownTeams.find(x => x.id === tt.id);
-    t.name = name; t.color = nt.color; t.skip = nt.skip; t.allEdit = nt.allEdit; t.editors = nt.editors.filter(k => !nt.removed.includes(k));
+    t.name = name; t.color = nt.color; t.photo = photo; t.skip = nt.skip; t.allEdit = nt.allEdit; t.editors = nt.editors.filter(k => !nt.removed.includes(k));
     t.invited = t.invited.filter(m => !nt.removed.includes(m.key)).concat(add);
     t.removed = (t.removed || []).filter(k => !add.some(a => a.key === k)).concat(nt.removed.filter(k => k[0] !== 'f'));
   } else {
     const e = S.tedits[tt.id] || {};
-    S.tedits[tt.id] = { v: Date.now(), name, color: nt.color, skip: nt.skip, add: (e.add || []).concat(add), removed: [...new Set((e.removed || []).concat(nt.removed))] };
+    S.tedits[tt.id] = { v: Date.now(), name, color: nt.color, photo, skip: nt.skip, add: (e.add || []).concat(add), removed: [...new Set((e.removed || []).concat(nt.removed))] };
   }
   if (nt.removed.length) logIt(tt.id, nt.removed.length === 1 ? 'You removed someone' : 'You removed ' + nt.removed.length + ' people');
   toast('Team updated'); publish();
 }
 function removePerson(t, key) {
   if (isOwner(t)) { const o = S.ownTeams.find(x => x.id === t.id); o.invited = o.invited.filter(m => m.key !== key); o.editors = (o.editors || []).filter(k => k !== key); if (key[0] !== 'f') o.removed = (o.removed || []).concat(key); }
-  else { const e = S.tedits[t.id] || {}; S.tedits[t.id] = Object.assign({}, e, { v: Date.now(), name: '', color: -1, removed: [...new Set((e.removed || []).concat(key))] }); }
+  else { const e = S.tedits[t.id] || {}; S.tedits[t.id] = Object.assign({}, e, { v: Date.now(), name: '', color: -1, photo: undefined, skip: undefined, removed: [...new Set((e.removed || []).concat(key))] }); }
 }
 function wireTeamForm() {
   const f = document.getElementById('teamForm'), nt = ui.newTeam, ti = document.getElementById('teamIn');
-  if (ti) { ti.addEventListener('input', () => { nt.name = ti.value; }); if (!nt.name) setTimeout(() => ti.focus(), 300); }
+  const tp = () => { const r = document.getElementById('tpRow'); if (r) r.innerHTML = tpRow(nt); };
+  f.addEventListener('change', e => { if (e.target.id !== 'teamPhotoIn') return; const file = e.target.files && e.target.files[0]; if (file) cropPhoto(file, 120, d => { nt.photo = d; tp(); }); });
+  if (ti) { ti.addEventListener('input', () => { nt.name = ti.value; if (!nt.photo) tp(); }); if (!nt.name) setTimeout(() => ti.focus(), 300); }
   f.addEventListener('click', e => {
     if (e.target.closest('[data-ct=ask]')) {
       if (document.querySelector('.alertdim')) return;
@@ -1451,7 +1488,8 @@ function wireTeamForm() {
     const sk = e.target.closest('[data-skip]'); if (sk) { nt.skip = sk.dataset.skip; nt.skipSet = true; f.querySelectorAll('[data-skip]').forEach(x => x.classList.toggle('on', x === sk)); return; }
     const ae = e.target.closest('[data-alled]'); if (ae) { nt.allEdit = !nt.allEdit;
       if (!nt.edit && !nt.skipSet) { nt.skip = nt.allEdit ? 'free' : 'ask'; f.querySelectorAll('[data-skip]').forEach(x => x.classList.toggle('on', x.dataset.skip === nt.skip)); } ae.querySelector('.tog').classList.toggle('on', nt.allEdit); const rc = document.getElementById('rosterCard'); if (rc) rc.classList.toggle('alled', nt.allEdit); return; }
-    const sw = e.target.closest('[data-color]'); if (sw) { nt.color = +sw.dataset.color; f.querySelectorAll('.swatch').forEach(x => x.classList.toggle('on', x === sw)); return; }
+    if (e.target.closest('[data-tphoto]')) { nt.photo = ''; tp(); return; }
+    const sw = e.target.closest('[data-color]'); if (sw) { nt.color = +sw.dataset.color; f.querySelectorAll('.swatch').forEach(x => x.classList.toggle('on', x === sw)); tp(); return; }
     const rm = e.target.closest('[data-rm]'); if (rm) { const k = rm.dataset.rm, out = !nt.removed.includes(k); nt.removed = out ? nt.removed.concat(k) : nt.removed.filter(x => x !== k); rm.closest('.rost').classList.toggle('out', out); rm.innerHTML = out ? 'Undo' : I('trash', 18, 2.2); return; }
     const pk = e.target.closest('.pick'); if (pk) { const k = pk.dataset.pk; nt.picked = nt.picked.includes(k) ? nt.picked.filter(x => x !== k) : nt.picked.concat(k); pk.classList.toggle('on'); return; }
     if (e.target.closest('[data-all]')) { const all = [...f.querySelectorAll('.pick')]; const on = all.length && all.every(x => x.classList.contains('on')); nt.picked = on ? [] : all.map(x => x.dataset.pk); all.forEach(x => x.classList.toggle('on', !on)); }
@@ -1460,10 +1498,10 @@ function wireTeamForm() {
     e.preventDefault();
     const names = {}; f.querySelectorAll('.pick').forEach(p => { names[p.dataset.pk] = p.dataset.pn; });
     const add = nt.picked.map(k => ({ key: k, name: names[k] || 'Member', at: Date.now() }));
-    if (nt.edit) { saveEdit(); ui.sheet = null; render(true); return; }
-    if (nt.addTo) { const t = S.ownTeams.find(x => x.id === nt.addTo); if (t) t.invited = t.invited.concat(add.filter(a => !t.invited.some(b => b.key === a.key))); else if (add.length) { const e = S.tedits[nt.addTo] || {}; S.tedits[nt.addTo] = Object.assign({}, e, { v: Date.now(), name: '', color: -1, add: (e.add || []).concat(add) }); } ui.sheet = null; ui.view = 'team'; toast(add.length ? 'Invites sent' : 'No one added'); publish(); render(true); return; }
+    if (nt.edit) { ui.sheet = null; ui.view = 'team'; render(true); return; }
+    if (nt.addTo) { const t = S.ownTeams.find(x => x.id === nt.addTo); if (t) t.invited = t.invited.concat(add.filter(a => !t.invited.some(b => b.key === a.key))); else if (add.length) { const e = S.tedits[nt.addTo] || {}; S.tedits[nt.addTo] = Object.assign({}, e, { v: Date.now(), name: '', color: -1, photo: undefined, skip: undefined, add: (e.add || []).concat(add) }); } ui.sheet = null; ui.view = 'team'; toast(add.length ? 'Invites sent' : 'No one added'); publish(); render(true); return; }
     const name = clean(nt.name, 30); if (!name) { const fi = f.querySelector('.field'); fi.classList.remove('shake'); void fi.offsetWidth; fi.classList.add('shake'); ti.focus(); return; }
-    const t = { id: 't' + uid(), name, color: nt.color, code: newCode(), invited: add, editors: [], allEdit: !!nt.allEdit, skip: nt.skip === 'free' ? 'free' : 'ask', at: Date.now() };
+    const t = { id: 't' + uid(), name, color: nt.color, code: newCode(), invited: add, editors: [], allEdit: !!nt.allEdit, skip: nt.skip === 'free' ? 'free' : 'ask', photo: nt.photo || '', at: Date.now() };
     S.ownTeams.push(t); hit('teams'); ui.sheet = null; ui.teamId = t.id; ui.view = 'invite'; publish(); render(true);
   });
 }
@@ -1475,16 +1513,17 @@ function drawQR() {
 }
 
 // Profile photo: crop to a square and shrink it so it's small enough to share with the team.
-function setPhoto(file) {
+function cropPhoto(file, n, done) {
   const img = new Image(), url = URL.createObjectURL(file);
   img.onload = () => {
-    const n = 160, c = document.createElement('canvas'), side = Math.min(img.width, img.height); c.width = c.height = n;
+    const c = document.createElement('canvas'), side = Math.min(img.width, img.height); c.width = c.height = n;
     c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, n, n);
-    URL.revokeObjectURL(url); S.photo = c.toDataURL('image/jpeg', 0.8); toast('Photo updated'); publish(); render(true);
+    URL.revokeObjectURL(url); done(c.toDataURL('image/jpeg', 0.8));
   };
   img.onerror = () => { URL.revokeObjectURL(url); toast("Couldn't use that image"); render(true); };
   img.src = url;
 }
+function setPhoto(file) { cropPhoto(file, 160, d => { S.photo = d; toast('Photo updated'); publish(); render(true); }); }
 function patchRepeat() {
   const sh = document.querySelector('.sheet'), t = document.createElement('div'); t.innerHTML = sheets.repeat();
   if (sh) sh.innerHTML = t.firstElementChild.innerHTML;
@@ -1499,7 +1538,7 @@ function sendCode() {
 }
 function finishSignup() {
   S.verified = true; hitOnce('signup-' + S.role);
-  if (S.role === 'coach') { ui.newTeam = { name: '', color: 0, picked: [], exclude: [], addTo: null, editors: [], allEdit: false, skip: 'ask' }; ui.sheet = 'newteam'; }
+  if (S.role === 'coach') { ui.newTeam = { name: '', color: 0, picked: [], exclude: [], addTo: null, editors: [], allEdit: false, skip: 'ask', photo: '' }; ui.sheet = 'newteam'; }
   else if (!S.pendingJoin && !teamInvites().length) { ui.joinErr = ''; ui.sheet = 'code'; }
   publish(); render(true);
 }
@@ -1565,7 +1604,8 @@ document.addEventListener('click', e => {
     case 'alarm': ui.alarmId = D.id; ui.view = 'alarm'; break;
     case 'team': ui.teamId = D.id; ui.view = 'team'; break;
     case 'invite': ui.teamId = D.id; ui.view = 'invite'; break;
-    case 'editteam': { const t = team(ui.teamId); if (!t || !canEdit(t)) break; ui.newTeam = { edit: t.id, name: t.name, color: t.color, picked: [], removed: [], exclude: members(t).map(m => m.key), addTo: null, editors: t.editors.slice(), allEdit: t.allEdit, skip: t.skip }; ui.sheet = 'newteam'; break; }
+    case 'editteam': { const t = team(ui.teamId); if (!t || !canEdit(t)) break; ui.newTeam = { edit: t.id, name: t.name, color: t.color, picked: [], removed: [], exclude: members(t).map(m => m.key), addTo: null, editors: t.editors.slice(), allEdit: t.allEdit, skip: t.skip, photo: t.photo }; ui.view = 'editteam'; break; }
+    case 'editdone': ui.view = 'team'; break;
     case 'person': ui.personKey = D.k; ui.sheet = 'person'; break;
     case 'toggleeditor': { const t = S.ownTeams.find(x => x.id === ui.teamId); if (!t) return; t.editors = t.editors || [];
       if (t.editors.includes(D.k)) { t.editors = t.editors.filter(k => k !== D.k); publish(); break; }
@@ -1575,7 +1615,7 @@ document.addEventListener('click', e => {
     case 'askremove': { const t = team(ui.teamId), m = members(t).find(x => x.key === D.k); if (!m) return; ui.confirm = { title: 'Remove ' + esc(m.name) + '?', body: "They'll stop getting this team's alarms.", label: 'Remove', act: 'doremove', k: m.key }; ui.sheet = 'confirm'; break; }
     case 'doremove': { const t = team(ui.teamId); if (t && canEdit(t)) { removePerson(t, ui.confirm.k); logIt(t.id, 'You removed someone'); toast('Removed'); publish(); } ui.sheet = null; ui.confirm = null; break; }
     case 'unexcuse': { const x = alarmById(D.o.split('@')[0]); delete S.excuses[D.o]; if (x) logIt(x.team, 'You took back your excuse request for ' + x.name); toast('Request unsent'); publish(); break; }
-    case 'newteam': ui.newTeam = { name: '', color: 0, picked: [], exclude: [], addTo: null, editors: [], allEdit: false, skip: 'ask' }; ui.sheet = 'newteam'; break;
+    case 'newteam': ui.newTeam = { name: '', color: 0, picked: [], exclude: [], addTo: null, editors: [], allEdit: false, skip: 'ask', photo: '' }; ui.sheet = 'newteam'; break;
     case 'addpeople': { const t = team(ui.teamId); ui.newTeam = { name: '', color: 0, picked: [], exclude: members(t).map(m => m.key), addTo: t.id }; ui.sheet = 'newteam'; break; }
     case 'code': ui.joinErr = ''; ui.sheet = 'code'; break;
     case 'jointeam': { hit('joins'); const t = team(D.id); joinTeam(D.id); toast('You joined ' + (t ? t.name : 'the team')); publish(); break; }
