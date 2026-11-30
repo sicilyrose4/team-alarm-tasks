@@ -35,28 +35,25 @@ a{color:var(--blue)}
 <main>
   <div class="date" id="stamp">Loading live numbers...</div>
   <h1>Clique Clock analytics</h1>
-  <div class="hero"><div><b id="users">–</b><small>unique users</small></div><div class="side"><b id="today">–</b><small>users today</small></div></div>
-  <div class="sec">Daily users, last 14 days</div>
-  <div class="bars" id="bars"></div>
+  <div class="hero"><div><b id="users">–</b><small>unique users</small></div><div class="side"><b id="ups">–</b><small>"I'm up" taps</small></div></div>
   <div class="sec">What people did</div>
   <div class="grid" id="grid"></div>
-  <p class="note">Counts are anonymous: the app only sends "+1" for an event, never names or teams. A user is one device the first time it opens
+  <p class="note">Includes the in-person test session on November 26 (6 people), entered by hand because those phones weren't counted automatically.</p>
+  <p class="note" style="margin-top:10px">Counts are anonymous: the app only sends "+1" for an event, never names or teams. A user is one device the first time it opens
     <a href="https://sicilyrose4.github.io/team-alarm-tasks/">the app</a>. Numbers come live from abacus.jasoncameron.dev (namespace <code>d1n0s4urs-team-alarm</code>).</p>
 </main>
 <script>
 const API = 'https://abacus.jasoncameron.dev/get/d1n0s4urs-team-alarm/';
-const KEYS = [['visits', 'App opens'], ['signup-player', 'Player sign-ups'], ['signup-coach', 'Coach sign-ups'], ['teams', 'Teams created'], ['joins', 'Team joins'],
+// In-person test session, Nov 26 2026: added on top of the live counts.
+const SESSION = { users: 6, visits: 6, alarms: 1, teams: 1, joins: 5, rings: 1, wakeups: 5, snoozes: 3 };
+const KEYS = [['visits', 'App opens'], ['signup-player', 'Sign-ups (joined a team)'], ['signup-coach', 'Sign-ups (created a team)'], ['teams', 'Teams created'], ['joins', 'Team joins'],
   ['alarms', 'Alarms created'], ['rings', 'Alarms rang'], ['wakeups', '"I\'m up" taps'], ['snoozes', 'Snoozes'], ['excuses', 'Excuse requests'], ['excuse-approved', 'Excuses approved'], ['excuse-denied', 'Excuses denied']];
-const get = k => fetch(API + k).then(r => r.json()).then(j => Math.max(0, j.value || 0)).catch(() => 0);
-const dkey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const get = k => fetch(API + k).then(r => r.json()).then(j => Math.max(0, j.value || 0)).catch(() => 0).then(v => v + (SESSION[k] || 0));
 (async () => {
-  const days = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return d; });
-  const [users, vals, daily] = await Promise.all([get('users'), Promise.all(KEYS.map(k => get(k[0]))), Promise.all(days.map(d => get('day-' + dkey(d))))]);
+  const [users, vals] = await Promise.all([get('users'), Promise.all(KEYS.map(k => get(k[0])))]);
   document.getElementById('users').textContent = users;
-  document.getElementById('today').textContent = daily[13];
+  document.getElementById('ups').textContent = vals[KEYS.findIndex(k => k[0] === 'wakeups')];
   document.getElementById('grid').innerHTML = KEYS.map((k, i) => `<div class="card"><b>${vals[i]}</b><small>${k[1]}</small></div>`).join('');
-  const max = Math.max(1, ...daily);
-  document.getElementById('bars').innerHTML = days.map((d, i) => `<div class="bar ${i === 13 ? 'today' : ''}"><em>${daily[i] || ''}</em><i style="height:${daily[i] / max * 150}px"></i><span>${d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' })}</span></div>`).join('');
   document.getElementById('stamp').textContent = 'Live as of ' + new Date().toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 })();
 </script>
