@@ -370,6 +370,12 @@ html[data-theme=dark] .role[data-v=player]{background:linear-gradient(140deg,#23
 html[data-theme=dark] .start{background:linear-gradient(140deg,#23476b,#2f7a8f)}
 html[data-theme=dark] .hi,html[data-theme=dark] .h1{text-shadow:0 2px 24px rgba(0,0,0,.35)}
 html[data-theme=dark] .steps i{background:rgba(255,255,255,.3)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{padding:12px 14px;border-radius:18px;background:var(--glass);border:1.5px solid var(--edge);text-align:left;transition:transform .12s}
+.seg button:active{transform:scale(.97)}.seg b{display:block;font:600 15px var(--f)}.seg small{display:block;font:500 12px var(--f);color:var(--muted);margin-top:2px}
+.seg button.on{border-color:var(--navy);background:rgba(255,255,255,.75)}
+html[data-theme=dark] .seg button.on{border-color:#e8f0fa;background:rgba(255,255,255,.12)}
+.rule{text-align:center;font-size:13px;margin-top:8px}
 /* motion */
 .enter>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
 .enter>*:nth-child(2){animation-delay:.04s}.enter>*:nth-child(3){animation-delay:.08s}.enter>*:nth-child(4){animation-delay:.12s}.enter>*:nth-child(5){animation-delay:.16s}.enter>*:nth-child(6){animation-delay:.2s}.enter>*:nth-child(7){animation-delay:.24s}.enter>*:nth-child(8){animation-delay:.28s}.enter>*:nth-child(n+9){animation-delay:.32s}
@@ -580,7 +586,7 @@ function teamsAll() {
     m.set(t.id, { id: t.id, name: clean(t.name, 30) || 'Team', color: Math.max(0, Math.min(TEAM_COLORS.length - 1, num(t.color))), code: clean(t.code, 6),
       invited: Array.isArray(t.invited) ? t.invited.filter(x => x && typeof x.key === 'string').map(x => ({ key: x.key, name: clean(x.name, 24) || 'Member', at: num(x.at) })) : [],
       removed: Array.isArray(t.removed) ? t.removed.filter(k => typeof k === 'string') : [],
-      editors: Array.isArray(t.editors) ? t.editors.filter(k => typeof k === 'string') : [], allEdit: !!t.allEdit, handoff: typeof t.handoff === 'string' ? t.handoff : '',
+      editors: Array.isArray(t.editors) ? t.editors.filter(k => typeof k === 'string') : [], allEdit: !!t.allEdit, skip: t.skip === 'free' ? 'free' : 'ask', handoff: typeof t.handoff === 'string' ? t.handoff : '',
       at: num(t.at), coachKey, coachName: clean(coachName, 24) || 'Coach' });
   };
   S.ownTeams.forEach(t => add(t, S.key, S.nick));
@@ -662,6 +668,7 @@ function excuseOf(pKey, occ, t, a) {
   else if (pKey[0] === 'f') { if (+pKey.slice(1) === FAKE_EXCUSE.i && a && a.creator === t.coachKey && firstCoachAlarm(t) === a.id && Date.now() - num(a.made || a.v) > 14000) { const n = nextOcc(a); if (n && n.occ === occ) req = FAKE_EXCUSE; } }
   else req = ((peer(pKey) || {}).excuses || {})[occ];
   if (!req) return null;
+  if (t.skip === 'free') return { reason: clean(req.reason, 20), note: clean(req.note, 80), status: 'ok' };
   const dec = decisionOf(t, pKey, occ);
   return { reason: clean(req.reason, 20), note: clean(req.note, 80), status: dec === 'ok' || dec === 'no' ? dec : 'pending' };
 }
@@ -954,7 +961,7 @@ const views = {
     const t = team(a.team), o = nextOcc(a), isCoach = isOwner(t), ed = canEdit(t), mayEdit = isCoach || a.creator === S.key;
     const c = o ? crew(o) : [];
     const ringingNow = o && Date.now() >= o.at;
-    const meIn = c.find(m => m.me), myEx = o ? excuseOf(S.key, o.occ, t, a) : null, canAsk = o && !o.skipped && !ringingNow && (meIn || myEx) && otherEditor(t);
+    const meIn = c.find(m => m.me), myEx = o ? excuseOf(S.key, o.occ, t, a) : null, canAsk = o && !o.skipped && !ringingNow && (meIn || myEx) && (t.skip === 'free' || otherEditor(t));
     const lab = m => m.status === 'excused' ? 'Excused' : ringingNow ? ({ up: 'Up', snoozed: 'Snoozing', asleep: 'Asleep' })[m.status] : (ed && !m.me && m.req && m.req.status === 'pending') ? 'Asked out' : '';
     const invited = members(t).filter(m => m.state === 'invited');
     return `<div class="scr">
@@ -965,7 +972,7 @@ const views = {
       ${!isCoach && o && o.skipped ? `<div class="card" style="margin-top:14px"><b style="font:600 16px var(--f)">Canceled ${dayLabel(o.date).toLowerCase()}</b><div class="sub" style="margin-top:2px">${esc(t.coachName)} turned it off. It won't ring for anyone.</div></div>` : ''}
       ${canAsk ? (myEx ? `<div class="card" style="margin-top:14px"><div class="row" style="align-items:flex-start"><div class="grow"><b style="font:600 16px var(--f)">${myEx.status === 'ok' ? "You're excused" : myEx.status === 'no' ? 'Request not approved' : 'Request sent'}</b><div class="sub" style="margin-top:2px">${dayLabel(o.date)} · ${esc(myEx.reason)}${myEx.status === 'pending' ? ' · waiting for an answer' : myEx.status === 'no' ? ' · the team needs you there' : ''}</div></div></div>
           <button class="btnsm unsend" data-act="unexcuse" data-o="${esc(o.occ)}">${myEx.status === 'ok' ? 'I can make it after all' : 'Unsend request'}</button></div>`
-        : `<button class="pill p-white" data-act="excuse" data-o="${esc(o.occ)}" style="margin-top:14px">Can't make it? Ask to be excused</button>`) : ''}
+        : `<button class="pill p-white" data-act="excuse" data-o="${esc(o.occ)}" style="margin-top:14px">${t.skip === 'free' ? "Can't make it? Skip this one" : "Can't make it? Ask to be excused"}</button><div class="sub rule">${skipLine(t)}</div>`) : ''}
       <div class="sec">${ringingNow ? 'Right now' : "Who's in"}</div>
       <div class="card" style="padding:6px 16px">${c.map(m => `<div class="lrow">${av(m, 40)}<div class="grow"><b>${esc(m.name)}${m.me ? ' (you)' : ''}</b>${ed && m.req && m.status === 'excused' ? `<small>${esc(m.req.reason)}</small>` : ''}</div>${lab(m) ? `<span class="tag" style="margin:0">${lab(m)}</span>` : ''}</div>`).join('') || '<div class="empty" style="padding:12px 0">No one yet</div>'}</div>
       ${a.creator === S.key && a.coachRings === false ? `<div class="sub" style="margin:10px 4px 0;font-size:13px">Your phone won't ring for this one. You'll see who's up here.</div>` : ''}
@@ -1003,7 +1010,7 @@ const views = {
       <div>${backBtn()}</div>
       <div class="big" style="${tvars(t.color)};position:relative"><span class="chip on-team">${own ? 'Your team' : ed ? "You're an editor" : 'Member'}</span>${ed ? `<button class="editbtn" data-act="editteam" aria-label="Edit team">${I('pencil', 16, 2.2)}Edit</button>` : ''}
         <div style="font:600 40px/1.05 var(--f);margin-top:16px">${esc(t.name)}</div>
-        <div class="rp" style="margin-top:6px">${ms.filter(m => m.state === 'in').length} on the team${ed && t.code ? ' · code ' + esc(t.code) : ''}</div></div>
+        <div class="rp" style="margin-top:6px">${ms.filter(m => m.state === 'in').length} on the team · ${skipLine(t)}${ed && t.code ? ' · code ' + esc(t.code) : ''}</div></div>
       ${ed ? `<button class="pill p-navy" data-act="new" data-team="${esc(t.id)}" style="margin-top:12px">${I('plus', 20)}Create alarm</button>` : ''}
       <div class="sec">Next alarm${ups.length > 1 ? 's' : ''}</div>
       ${ups.length ? carousel('t-' + t.id, ups) : `<div class="card nonext"><b>No alarms coming up</b><small>${ed ? 'Create one and everyone on the team gets it.' : 'Alarms set for this team show up here.'}</small></div>`}
@@ -1104,10 +1111,13 @@ function contactsHtml(nt) {
   return `<div class="lbl" style="display:flex;justify-content:space-between">Contacts on Clique Clock${people.length ? '<a data-all="1" style="color:var(--blue);letter-spacing:0;text-transform:none;cursor:pointer">Select all</a>' : ''}</div>
     <div>${people.map(p => `<button type="button" class="pick ${nt.picked.includes(p.key) ? 'on' : ''}" data-pk="${esc(p.key)}" data-pn="${esc(p.name)}">${av(p, 40)}${esc(p.name)}<span class="ck">${I('check', 16, 3)}</span></button>`).join('') || '<div class="empty">Everyone in your contacts with the app is already on the team</div>'}</div>`;
 }
+const SKIP_RULES = { ask: ['Ask first', 'An editor approves'], free: ['Just opt out', 'Excused right away'] };
+const skipRow = nt => `<div class="lbl">Skipping an alarm</div><div class="seg">${Object.entries(SKIP_RULES).map(([k, [l, d]]) => `<button type="button" class="${nt.skip === k ? 'on' : ''}" data-skip="${k}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>`;
+const skipLine = t => t.skip === 'free' ? 'Anyone can skip' : 'Skips need approval';
 const allEditRow = nt => `<button type="button" class="opt-row swrow" data-alled="1"><span class="grow"><b>Everyone is an editor</b><small>Editors can create alarms, invite people and edit the team.</small></span><span class="tog ${nt.allEdit ? 'on' : ''}"></span></button>`;
 function rosterEdit(nt) {
   const t = team(nt.edit), own = isOwner(t), ms = members(t).filter(m => m.role !== 'owner');
-  return `${own ? `<div class="card" style="padding:2px 16px;margin-top:18px">${allEditRow(nt)}</div>` : ''}
+  return `${own ? `<div class="card" style="padding:2px 16px;margin-top:18px">${allEditRow(nt)}</div>` : ''}${skipRow(nt)}
     <div class="lbl">Members</div><div class="card ${nt.allEdit ? 'alled' : ''}" id="rosterCard" style="padding:4px 14px">${ms.map(m => `<div class="rost ${nt.removed.includes(m.key) ? 'out' : ''}" data-rk="${esc(m.key)}">${av(m, 36)}<div class="grow"><b>${esc(m.name)}</b>${m.state === 'invited' ? '<small>Invited</small>' : ''}</div>${own ? `<button type="button" class="edchip ${nt.editors.includes(m.key) ? 'on' : ''}" data-ed="${esc(m.key)}" data-en="${esc(m.name)}">${nt.editors.includes(m.key) ? 'Can edit' : 'Let them edit'}</button>` : ''}<button type="button" class="rmbtn" data-rm="${esc(m.key)}" aria-label="${nt.removed.includes(m.key) ? 'Undo' : 'Remove ' + esc(m.name)}">${nt.removed.includes(m.key) ? 'Undo' : I('trash', 18, 2.2)}</button></div>`).join('') || '<div class="empty" style="padding:12px 0">No one else yet</div>'}</div>`;
 }
 // Phone-style alert before someone gets editing rights.
@@ -1127,7 +1137,7 @@ const sheets = {
       <div class="h2">${nt.edit ? 'Edit team' : nt.addTo ? 'Add people' : 'New team'}</div>
       ${nt.addTo ? '' : `<div class="field" style="margin-top:16px"><input id="teamIn" maxlength="30" placeholder="Team name" value="${esc(nt.name)}" autocapitalize="words"></div>
       <div class="lbl">Team color</div><div class="swatches">${TEAM_COLORS.map((c, i) => `<button type="button" class="swatch ${nt.color === i ? 'on' : ''}" data-color="${i}" style="background:${c[0]}" aria-label="${COLOR_NAMES[i]}" title="${COLOR_NAMES[i]}"></button>`).join('')}</div>`}
-      ${nt.edit ? rosterEdit(nt) : nt.addTo ? '' : `<div class="card" style="padding:2px 16px;margin-top:18px">${allEditRow(nt)}</div>`}
+      ${nt.edit ? rosterEdit(nt) : nt.addTo ? '' : `<div class="card" style="padding:2px 16px;margin-top:18px">${allEditRow(nt)}</div>${skipRow(nt)}`}
       <div id="ctBox">${contactsHtml(nt)}</div>
       <div class="ctnote">${I('qr', 18)}<span>${nt.addTo || nt.edit ? 'Anyone else can join with the team code or QR.' : "Not in your contacts? You'll get a team code and QR to share once the team is made."}</span></div>
       ${nt.edit ? '<div class="sub" style="text-align:center;margin-top:16px;font-size:13px">Changes save when you close this.</div>' : `<button class="pill p-navy" type="submit" style="margin-top:18px">${nt.addTo ? 'Add to team' : 'Create team'}</button>`}
@@ -1139,12 +1149,12 @@ const sheets = {
       ${ui.joinErr ? `<div class="sub danger" style="margin-top:8px">${ui.joinErr}</div>` : ''}
       <button class="pill p-navy" type="submit" style="margin-top:16px">Join</button></form>`,
   excuse: () => {
-    const e = ui.excuseFor, a = alarmById(e.occ.split('@')[0]);
+    const e = ui.excuseFor, a = alarmById(e.occ.split('@')[0]), free = a && (team(a.team) || {}).skip === 'free';
     return `<form class="sheet" id="excuseForm" autocomplete="off"><i class="grab"></i><button type="button" class="sheetx" data-act="closesheet" aria-label="Close">${I('x', 18, 2.6)}</button>
-      <div class="h2">Ask to be excused</div><div class="sub" style="margin-top:6px">${a ? esc(a.name) + ', ' + dayLabel(new Date(e.occ.split('@')[1] + 'T00:00')) + '. ' : ''}The team's editors decide. Everyone else only sees "Excused".</div>
+      <div class="h2">${free ? 'Skip this alarm' : 'Ask to be excused'}</div><div class="sub" style="margin-top:6px">${a ? esc(a.name) + ', ' + dayLabel(new Date(e.occ.split('@')[1] + 'T00:00')) + '. ' : ''}${free ? "You're excused right away. Editors see your reason; everyone else" : "The team's editors decide. Everyone else"} only sees "Excused".</div>
       <div class="lbl">Reason</div><div class="chips">${['Sick', 'Injured', 'Family', 'Other'].map(r => `<button type="button" class="ch ${e.reason === r ? 'on' : ''}" data-reason="${r}">${r}</button>`).join('')}</div>
       <div class="field" style="margin-top:14px"><input id="noteIn" maxlength="80" placeholder="Add a note (optional)" value="${esc(e.note)}"></div>
-      <button class="pill p-navy" id="exGo" type="submit" style="margin-top:16px" ${e.reason ? '' : 'disabled'}>Send request</button></form>`;
+      <button class="pill p-navy" id="exGo" type="submit" style="margin-top:16px" ${e.reason ? '' : 'disabled'}>${free ? 'Skip it' : 'Send request'}</button></form>`;
   },
   repeat: () => {
     const d = ui.draft, is = arr => d.days.join() === arr.join();
@@ -1257,6 +1267,7 @@ function syncTeams() {
       t.ev[p.key] = num(e.v); changed = true;
       if (clean(e.name, 30)) t.name = clean(e.name, 30);
       if (Number.isInteger(e.color) && e.color >= 0 && e.color < TEAM_COLORS.length) t.color = e.color;
+      if (e.skip === 'free' || e.skip === 'ask') t.skip = e.skip;
       const add = (Array.isArray(e.add) ? e.add : []).filter(a => a && typeof a.key === 'string' && a.key !== S.key && !t.invited.some(b => b.key === a.key)).map(a => ({ key: a.key, name: clean(a.name, 24) || 'Member', at: num(a.at) }));
       const rm = (Array.isArray(e.removed) ? e.removed : []).filter(k => typeof k === 'string' && k !== S.key);
       t.invited = t.invited.filter(m => !rm.includes(m.key)).concat(add);
@@ -1366,7 +1377,7 @@ function afterRender(screen) {
     const f = document.getElementById('excuseForm'), n = document.getElementById('noteIn');
     n.addEventListener('input', () => { ui.excuseFor.note = n.value; });
     f.addEventListener('click', e => { const r = e.target.closest('[data-reason]'); if (!r) return; ui.excuseFor.reason = r.dataset.reason; f.querySelectorAll('.ch').forEach(x => x.classList.toggle('on', x === r)); document.getElementById('exGo').disabled = false; });
-    f.addEventListener('submit', e => { e.preventDefault(); const x = ui.excuseFor; if (!x.reason) return; hit('excuses'); S.excuses[x.occ] = { reason: x.reason, note: clean(x.note, 80), at: Date.now() }; { const xa = alarmById(x.occ.split('@')[0]); if (xa) logIt(xa.team, 'You asked to be excused from ' + xa.name); } ui.sheet = null; toast('Request sent'); publish(); render(true); });
+    f.addEventListener('submit', e => { e.preventDefault(); const x = ui.excuseFor; if (!x.reason) return; hit('excuses'); S.excuses[x.occ] = { reason: x.reason, note: clean(x.note, 80), at: Date.now() }; { const xa = alarmById(x.occ.split('@')[0]); if (xa) logIt(xa.team, 'You asked to be excused from ' + xa.name); } ui.sheet = null; toast((team((alarmById(x.occ.split('@')[0]) || {}).team) || {}).skip === 'free' ? "You're excused" : 'Request sent'); publish(); render(true); });
   }
 }
 // Edit team saves itself when the sheet closes (X, tapping outside, or Enter).
@@ -1376,15 +1387,15 @@ function saveEdit() {
   const add = nt.picked.map(k => ({ key: k, name: names[k] || 'Member', at: Date.now() })).filter(a => !tt.invited.some(b => b.key === a.key));
   const name = clean(nt.name, 30) || tt.name;
   const own = isOwner(tt), edChanged = own && (nt.allEdit !== tt.allEdit || nt.editors.join() !== tt.editors.join());
-  if (!(name !== tt.name || nt.color !== tt.color || add.length || nt.removed.length || edChanged)) return;
+  if (!(name !== tt.name || nt.color !== tt.color || nt.skip !== tt.skip || add.length || nt.removed.length || edChanged)) return;
   if (own) {
     const t = S.ownTeams.find(x => x.id === tt.id);
-    t.name = name; t.color = nt.color; t.allEdit = nt.allEdit; t.editors = nt.editors.filter(k => !nt.removed.includes(k));
+    t.name = name; t.color = nt.color; t.skip = nt.skip; t.allEdit = nt.allEdit; t.editors = nt.editors.filter(k => !nt.removed.includes(k));
     t.invited = t.invited.filter(m => !nt.removed.includes(m.key)).concat(add);
     t.removed = (t.removed || []).filter(k => !add.some(a => a.key === k)).concat(nt.removed.filter(k => k[0] !== 'f'));
   } else {
     const e = S.tedits[tt.id] || {};
-    S.tedits[tt.id] = { v: Date.now(), name, color: nt.color, add: (e.add || []).concat(add), removed: [...new Set((e.removed || []).concat(nt.removed))] };
+    S.tedits[tt.id] = { v: Date.now(), name, color: nt.color, skip: nt.skip, add: (e.add || []).concat(add), removed: [...new Set((e.removed || []).concat(nt.removed))] };
   }
   if (nt.removed.length) logIt(tt.id, nt.removed.length === 1 ? 'You removed someone' : 'You removed ' + nt.removed.length + ' people');
   toast('Team updated'); publish();
@@ -1407,7 +1418,9 @@ function wireTeamForm() {
     }
     const ed = e.target.closest('[data-ed]'); if (ed) { const k = ed.dataset.ed, set = on => { nt.editors = on ? nt.editors.concat(k) : nt.editors.filter(x => x !== k); ed.classList.toggle('on', on); ed.textContent = on ? 'Can edit' : 'Let them edit'; };
       if (nt.editors.includes(k)) set(false); else askEdit(ed.dataset.en, () => set(true)); return; }
-    const ae = e.target.closest('[data-alled]'); if (ae) { nt.allEdit = !nt.allEdit; ae.querySelector('.tog').classList.toggle('on', nt.allEdit); const rc = document.getElementById('rosterCard'); if (rc) rc.classList.toggle('alled', nt.allEdit); return; }
+    const sk = e.target.closest('[data-skip]'); if (sk) { nt.skip = sk.dataset.skip; nt.skipSet = true; f.querySelectorAll('[data-skip]').forEach(x => x.classList.toggle('on', x === sk)); return; }
+    const ae = e.target.closest('[data-alled]'); if (ae) { nt.allEdit = !nt.allEdit;
+      if (!nt.edit && !nt.skipSet) { nt.skip = nt.allEdit ? 'free' : 'ask'; f.querySelectorAll('[data-skip]').forEach(x => x.classList.toggle('on', x.dataset.skip === nt.skip)); } ae.querySelector('.tog').classList.toggle('on', nt.allEdit); const rc = document.getElementById('rosterCard'); if (rc) rc.classList.toggle('alled', nt.allEdit); return; }
     const sw = e.target.closest('[data-color]'); if (sw) { nt.color = +sw.dataset.color; f.querySelectorAll('.swatch').forEach(x => x.classList.toggle('on', x === sw)); return; }
     const rm = e.target.closest('[data-rm]'); if (rm) { const k = rm.dataset.rm, out = !nt.removed.includes(k); nt.removed = out ? nt.removed.concat(k) : nt.removed.filter(x => x !== k); rm.closest('.rost').classList.toggle('out', out); rm.innerHTML = out ? 'Undo' : I('trash', 18, 2.2); return; }
     const pk = e.target.closest('.pick'); if (pk) { const k = pk.dataset.pk; nt.picked = nt.picked.includes(k) ? nt.picked.filter(x => x !== k) : nt.picked.concat(k); pk.classList.toggle('on'); return; }
@@ -1420,7 +1433,7 @@ function wireTeamForm() {
     if (nt.edit) { saveEdit(); ui.sheet = null; render(true); return; }
     if (nt.addTo) { const t = S.ownTeams.find(x => x.id === nt.addTo); if (t) t.invited = t.invited.concat(add.filter(a => !t.invited.some(b => b.key === a.key))); else if (add.length) { const e = S.tedits[nt.addTo] || {}; S.tedits[nt.addTo] = Object.assign({}, e, { v: Date.now(), name: '', color: -1, add: (e.add || []).concat(add) }); } ui.sheet = null; ui.view = 'team'; toast(add.length ? 'Invites sent' : 'No one added'); publish(); render(true); return; }
     const name = clean(nt.name, 30); if (!name) { const fi = f.querySelector('.field'); fi.classList.remove('shake'); void fi.offsetWidth; fi.classList.add('shake'); ti.focus(); return; }
-    const t = { id: 't' + uid(), name, color: nt.color, code: newCode(), invited: add, editors: [], allEdit: !!nt.allEdit, at: Date.now() };
+    const t = { id: 't' + uid(), name, color: nt.color, code: newCode(), invited: add, editors: [], allEdit: !!nt.allEdit, skip: nt.skip === 'free' ? 'free' : 'ask', at: Date.now() };
     S.ownTeams.push(t); hit('teams'); ui.sheet = null; ui.teamId = t.id; ui.view = 'invite'; publish(); render(true);
   });
 }
@@ -1456,7 +1469,7 @@ function sendCode() {
 }
 function finishSignup() {
   S.verified = true; hitOnce('signup-' + S.role);
-  if (S.role === 'coach') { ui.newTeam = { name: '', color: 0, picked: [], exclude: [], addTo: null, editors: [], allEdit: false }; ui.sheet = 'newteam'; }
+  if (S.role === 'coach') { ui.newTeam = { name: '', color: 0, picked: [], exclude: [], addTo: null, editors: [], allEdit: false, skip: 'ask' }; ui.sheet = 'newteam'; }
   else if (!S.pendingJoin && !teamInvites().length) { ui.joinErr = ''; ui.sheet = 'code'; }
   publish(); render(true);
 }
@@ -1522,7 +1535,7 @@ document.addEventListener('click', e => {
     case 'alarm': ui.alarmId = D.id; ui.view = 'alarm'; break;
     case 'team': ui.teamId = D.id; ui.view = 'team'; break;
     case 'invite': ui.teamId = D.id; ui.view = 'invite'; break;
-    case 'editteam': { const t = team(ui.teamId); if (!t || !canEdit(t)) break; ui.newTeam = { edit: t.id, name: t.name, color: t.color, picked: [], removed: [], exclude: members(t).map(m => m.key), addTo: null, editors: t.editors.slice(), allEdit: t.allEdit }; ui.sheet = 'newteam'; break; }
+    case 'editteam': { const t = team(ui.teamId); if (!t || !canEdit(t)) break; ui.newTeam = { edit: t.id, name: t.name, color: t.color, picked: [], removed: [], exclude: members(t).map(m => m.key), addTo: null, editors: t.editors.slice(), allEdit: t.allEdit, skip: t.skip }; ui.sheet = 'newteam'; break; }
     case 'person': ui.personKey = D.k; ui.sheet = 'person'; break;
     case 'toggleeditor': { const t = S.ownTeams.find(x => x.id === ui.teamId); if (!t) return; t.editors = t.editors || [];
       if (t.editors.includes(D.k)) { t.editors = t.editors.filter(k => k !== D.k); publish(); break; }
@@ -1532,7 +1545,7 @@ document.addEventListener('click', e => {
     case 'askremove': { const t = team(ui.teamId), m = members(t).find(x => x.key === D.k); if (!m) return; ui.confirm = { title: 'Remove ' + esc(m.name) + '?', body: "They'll stop getting this team's alarms.", label: 'Remove', act: 'doremove', k: m.key }; ui.sheet = 'confirm'; break; }
     case 'doremove': { const t = team(ui.teamId); if (t && canEdit(t)) { removePerson(t, ui.confirm.k); logIt(t.id, 'You removed someone'); toast('Removed'); publish(); } ui.sheet = null; ui.confirm = null; break; }
     case 'unexcuse': { const x = alarmById(D.o.split('@')[0]); delete S.excuses[D.o]; if (x) logIt(x.team, 'You took back your excuse request for ' + x.name); toast('Request unsent'); publish(); break; }
-    case 'newteam': ui.newTeam = { name: '', color: 0, picked: [], exclude: [], addTo: null, editors: [], allEdit: false }; ui.sheet = 'newteam'; break;
+    case 'newteam': ui.newTeam = { name: '', color: 0, picked: [], exclude: [], addTo: null, editors: [], allEdit: false, skip: 'ask' }; ui.sheet = 'newteam'; break;
     case 'addpeople': { const t = team(ui.teamId); ui.newTeam = { name: '', color: 0, picked: [], exclude: members(t).map(m => m.key), addTo: t.id }; ui.sheet = 'newteam'; break; }
     case 'code': ui.joinErr = ''; ui.sheet = 'code'; break;
     case 'jointeam': { hit('joins'); const t = team(D.id); joinTeam(D.id); toast('You joined ' + (t ? t.name : 'the team')); publish(); break; }
