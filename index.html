@@ -932,12 +932,13 @@ const views = {
     const joiner = S.role !== 'coach', teams = myTeams(), alarms = alarmsAll(), inv = teamInvites();
     const reqs = [];
     for (const a of alarms) { const t = team(a.team); if (!t || !canEdit(t)) continue; for (const o of occs(a, 7)) if (o.at > Date.now() && !o.skipped) for (const m of crew(o)) if (!m.me && m.req && m.req.status === 'pending') reqs.push({ o, m, t }); }
-    const live = teams.filter(t => canEdit(t)).map(t => liveTeamOcc(t.id)).find(o => o && !allUp(crew(o))) || null, ups = upcoming(alarms), recent = recentOcc(alarms, live);
+    const live = teams.filter(t => canEdit(t)).map(t => liveTeamOcc(t.id)).find(o => o && !allUp(crew(o))) || null, ups = upcoming(alarms), recent = recentOcc(alarms, live), empty = !teams.length && !inv.length && !S.pendingJoin;
     let top;
     if (live) top = `<div class="sec">Ringing now</div>` + liveCard(live);
     else if (ups.length) top = `<div class="sec">Next alarm${ups.length > 1 ? 's' : ''}</div>` + carousel('home', ups);
-    else if (!teams.length && !inv.length && !S.pendingJoin) top = `<button class="start" data-act="${joiner ? 'code' : 'newteam'}"><b>${joiner ? 'Join your team' : 'Create your first team'}</b><small>${joiner ? 'Enter the code someone on the team shared with you.' : 'Name it, pick a color, then add people.'}</small>
-      <span class="startf">${joiner ? '<span>A 1 B C</span>' : '<span>Team name</span>'}<span class="go">${I('right', 18, 2.6)}</span></span></button>`;
+    else if (empty) top = `<div style="height:8px"></div>
+      <button class="role" style="background:linear-gradient(140deg,#12304a,#1f5f7a);color:#fff" data-act="code"><div><b>Join a team</b><small>Use a code or invite</small></div><span class="arr">${I('right', 24)}</span></button>
+      <button class="role" style="background:linear-gradient(140deg,#5b8cff,#5fd3c5);color:#fff" data-act="newteam"><div><b>Create a team</b><small>Set alarms and see who's up</small></div><span class="arr">${I('right', 24)}</span></button>`;
     else top = `<div class="sec">Next alarm</div><div class="card nonext"><b>No alarms coming up</b><small>${teams.some(canEdit) ? 'Create one and everyone on the team gets it.' : 'Alarms set for your teams show up here.'}</small></div>`;
     return `<div class="scr">
       ${header('')}
@@ -949,9 +950,9 @@ const views = {
       ${reqs.length ? `<div class="sec">Requests</div>` + reqs.map(r => `<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:flex-start;gap:12px">${av(r.m, 42)}<div class="grow"><b style="font:600 16px var(--f)">${esc(r.m.name)} wants to be excused</b><div class="sub" style="font-size:13px">${esc(r.o.a.name)} · ${dayLabel(r.o.date)} · ${esc(r.m.req.reason)}${r.m.req.note ? ': "' + esc(r.m.req.note) + '"' : ''}</div></div></div>
         <div class="row" style="margin-top:12px"><button class="btnsm p-navy" style="flex:1" data-act="decide" data-v="ok" data-n="${esc(r.m.name)}" data-k="${esc(r.m.key)}" data-o="${esc(r.o.occ)}">Approve</button><button class="btnsm p-white" style="flex:1" data-act="decide" data-v="no" data-n="${esc(r.m.name)}" data-k="${esc(r.m.key)}" data-o="${esc(r.o.occ)}">Deny</button></div></div>`).join('') : ''}
       ${teams.length ? `<div class="sec">Teams</div>` + teams.map(teamPill).join('') : '<div style="height:18px"></div>'}
-      <div class="acts">
+      ${empty ? '' : `<div class="acts">
         <div class="pair"><button class="fab-in soft" data-act="newteam">${I('plus', 19, 2.4)}Create a team</button><button class="fab-in soft" data-act="code">${I('users', 19)}Join a team</button></div>
-      </div>
+      </div>`}
       ${createTeams().length ? `<div style="height:90px"></div><button class="fab" data-act="new">${I('plus', 20, 2.6)}Create alarm</button>` : ''}
     </div>`;
   },
