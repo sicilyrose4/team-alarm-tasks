@@ -296,7 +296,12 @@ svg{display:block;flex:none}
 .start{display:block;width:100%;margin-top:22px;padding:22px;border-radius:32px;background:linear-gradient(140deg,#12304a,#1f5f7a);color:#fff;box-shadow:0 16px 36px -14px rgba(18,48,74,.55);transition:transform .12s}
 .start:active{transform:scale(.97)}.start b{display:block;font:600 26px var(--f)}.start small{display:block;font:500 15px/1.4 var(--f);opacity:.78;margin-top:4px}
 .startf{display:flex;align-items:center;justify-content:space-between;margin-top:18px;height:58px;padding:0 8px 0 18px;border-radius:20px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);font:500 20px var(--f);letter-spacing:4px;color:rgba(255,255,255,.6)}
-.startf .go{width:42px;height:42px;border-radius:50%;background:#fff;color:#12304a;display:flex;align-items:center;justify-content:center;letter-spacing:0}
+.startf input{flex:1;min-width:0;border:0;outline:0;background:none;color:#fff;font:500 20px var(--f);letter-spacing:4px;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+.startf input::placeholder{color:rgba(255,255,255,.55)}
+.starterr{display:block;min-height:0;margin-top:10px;font:500 14px/1.35 var(--f);color:rgba(255,255,255,.8)}.starterr:empty{display:none}
+.looking .startf{opacity:.7}
+.startf .go:disabled{opacity:.35;cursor:default}
+.startf .go{transition:opacity .2s;width:42px;height:42px;border-radius:50%;background:#fff;color:#12304a;display:flex;align-items:center;justify-content:center;letter-spacing:0}
 .sec a{display:inline-flex;align-items:center;gap:4px;font-weight:600}
 .unsend{margin-top:12px;width:100%;background:var(--line);color:var(--navy)}
 .swrow{gap:14px}.swrow b{display:block;font:600 16px var(--f)}.swrow small,.opt-row small{display:block;font:500 13px/1.35 var(--f);color:var(--muted);margin-top:2px}
@@ -936,9 +941,9 @@ const views = {
     let top;
     if (live) top = `<div class="sec">Ringing now</div>` + liveCard(live);
     else if (ups.length) top = `<div class="sec">Next alarm${ups.length > 1 ? 's' : ''}</div>` + carousel('home', ups);
-    else if (empty) top = `<button class="start" data-act="code"><b>Join a team</b><small>Enter the code someone on the team shared with you.</small>
-      <span class="startf"><span>JOIN CODE</span><span class="go">${I('right', 18, 2.6)}</span></span></button>
-      <button class="fab-in soft solo" data-act="newteam">${I('plus', 19, 2.4)}Or create a team instead</button>`;
+    else if (empty) top = `<form class="start" id="homeJoin" autocomplete="off"><b>Join a team</b><small>Enter the code someone on the team shared with you.</small>
+      <span class="startf"><input id="homeCode" maxlength="6" placeholder="JOIN CODE" autocapitalize="characters" enterkeyhint="go" value="${esc(ui.homeCode || '')}"><button class="go" type="submit" aria-label="Join" ${ui.homeCode ? '' : 'disabled'}>${I('right', 18, 2.6)}</button></span><span class="starterr">${ui.homeErr || ''}</span></form>
+      <button class="fab-in soft solo" data-act="newteam">${I('plus', 19, 2.4)}Create a team instead</button>`;
     else top = `<div class="sec">Next alarm</div><div class="card nonext"><b>No alarms coming up</b><small>${teams.some(canEdit) ? 'Create one and everyone on the team gets it.' : 'Alarms set for your teams show up here.'}</small></div>`;
     return `<div class="scr">
       ${header('')}
@@ -1050,7 +1055,6 @@ const views = {
       <div class="sec">Alarm sound</div>
       <div class="card" style="padding:4px 16px">${Object.keys(SOUNDS).map(n => `<button class="opt-row" data-act="sound" data-v="${n}">${n}<span class="ck">${S.sound === n ? I('check', 20, 3) : ''}</span></button>`).join('')}
         <button class="opt-row" data-act="vibrate">Vibrate<span class="tog ${S.vibrate ? 'on' : ''}"></span></button></div>
-      <div class="sub" style="margin:8px 4px 0;font-size:13px">Tap a sound to hear it. Keep this page open with the volume up so the alarm can ring.</div>
       <div class="sec">Teams</div>
       ${teams.map(teamRow).join('') || '<div class="empty">No teams yet</div>'}
       ${emptyRow('', 'newteam', 'Create a team')}${emptyRow('', 'code', 'Join a team')}
@@ -1297,7 +1301,8 @@ function render(force) {
   const screen = screenFor();
   const entering = screen !== ui.screen;
   // Screens with inputs or the time wheel only redraw when something on them is tapped.
-  const stable = !force && !entering && (Date.now() < ui.swipeUntil || screen === 'name' || screen === 'phone' || screen === 'verify' || screen === 'create' || (ui.sheet && INPUT_SHEETS.has(ui.sheet)));
+  const typing = screen === 'home' && document.activeElement && document.activeElement.id === 'homeCode';
+  const stable = !force && !entering && (typing || Date.now() < ui.swipeUntil || screen === 'name' || screen === 'phone' || screen === 'verify' || screen === 'create' || (ui.sheet && INPUT_SHEETS.has(ui.sheet)));
   if (!stable) {
     let html = views[screen]();
     if (ui.sheet && sheets[ui.sheet] && !RING_SCREENS.has(screen) && screen !== 'role' && screen !== 'name' && screen !== 'phone' && screen !== 'verify') html += `<div class="dim" data-act="closesheet"></div>` + sheets[ui.sheet]();
@@ -1309,6 +1314,7 @@ function render(force) {
       if (entering) { setY(0); const r = $app.querySelector('.scr'); if (r) { r.classList.add('enter'); setTimeout(() => r.classList.remove('enter'), 900); } onEnter(screen); }
       else { setY(y); if (screen === 'name' || screen === 'phone' || screen === 'verify') onEnter(screen); }   // forms need their listeners again after a redraw
       afterRender(screen);
+      if (typing) { const hc = document.getElementById('homeCode'); if (hc) { hc.focus(); hc.setSelectionRange(hc.value.length, hc.value.length); } }   // a forced redraw keeps the code box focused
     }
   }
   ui.screen = screen;
@@ -1356,12 +1362,30 @@ function onEnter(screen) {
 }
 function afterRender(screen) {
   wireCarousels();
+  const hj = document.getElementById('homeJoin');
+  if (hj) { const i = document.getElementById('homeCode'), go = hj.querySelector('.go');
+    const err = hj.querySelector('.starterr');
+    i.addEventListener('input', () => { i.value = i.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); ui.homeCode = i.value; go.disabled = !i.value; ui.homeErr = ''; err.textContent = ''; });
+    i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); hj.requestSubmit(); } });
+    // Join right here; a phone that just opened may need a few seconds to hear from the team.
+    hj.addEventListener('submit', e => { e.preventDefault(); const v = i.value; if (!v || ui.homeLooking) return;
+      ui.homeLooking = true; i.disabled = true; go.disabled = true; hj.classList.add('looking'); err.textContent = 'Looking for your team...';
+      const start = Date.now();
+      (function look() {
+        const t = [...teamsAll().values()].find(x => x.code === v);
+        const done = msg => { ui.homeLooking = false; ui.homeErr = msg || ''; render(true); };
+        if (t && t.removed.includes(S.key)) return done('You were removed from ' + esc(t.name) + '. Ask someone on the team to add you back.');
+        if (t) { joinTeam(t.id); hit('joins'); ui.homeCode = ''; toast('You joined ' + t.name); publish(); return done(); }
+        if (Date.now() - start < 12000) return setTimeout(look, 500);
+        done("Couldn't find a team with that code. Check it with whoever shared it.");
+      })(); }); }
   if (screen === 'create') { wireWheel(); const ti = document.getElementById('titleIn'); if (ti) ti.addEventListener('input', () => { ui.draft.name = ti.value; }); }
   if (screen === 'invite') drawQR();
   if (ui.sheet === 'newteam') wireTeamForm();
   if (ui.sheet === 'profile') { const f = document.getElementById('photoIn'); if (f) f.addEventListener('change', () => { const file = f.files && f.files[0]; if (file) setPhoto(file); }); }
   if (ui.sheet === 'code') {
-    const f = document.getElementById('codeForm'), i = document.getElementById('codeIn'); setTimeout(() => i.focus(), 300);
+    const f = document.getElementById('codeForm'), i = document.getElementById('codeIn');
+    if (ui.joinPrefill) { i.value = ui.joinPrefill; ui.joinPrefill = ''; setTimeout(() => f.requestSubmit(), 50); } else setTimeout(() => i.focus(), 300);
     // A phone that just opened may not have heard from the coach's phone yet, so keep looking for a bit.
     f.addEventListener('submit', e => { e.preventDefault(); const v = i.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!v) return;
       const btn = f.querySelector('button[type=submit]'), start = Date.now(); btn.disabled = true; btn.textContent = 'Looking for your team...';
