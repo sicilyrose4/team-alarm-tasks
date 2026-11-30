@@ -1098,8 +1098,7 @@ function ringView(kind) {
 /* ================= Sheets ================= */
 // Coaches only see people from their own contacts who have the app (after allowing access), not everyone.
 function contactsHtml(nt) {
-  if (S.contacts !== 'ok') return `<div class="lbl">Add people</div>
-    <button type="button" class="ctbtn" data-ct="ask"><span class="ctic">${I('users', 22)}</span><span class="grow"><b>Add from contacts</b><small>${S.contacts === 'no' ? 'Contacts access is off. Tap to try again.' : 'See which of your contacts have Clique Clock'}</small></span>${I('right', 20)}</button>`;
+  if (S.contacts !== 'ok') return `<button type="button" class="ctbtn" data-ct="ask" style="margin-top:12px"><span class="ctic">${I('users', 22)}</span><span class="grow"><b>Add from contacts</b><small>${S.contacts === 'no' ? 'Contacts access is off. Tap to try again.' : 'See which of your contacts have Clique Clock'}</small></span>${I('right', 20)}</button>`;
   const people = livePeers().map(p => ({ key: p.key, name: clean(p.nick, 24) })).concat(FAKES.map((n, i) => ({ key: 'f' + i, name: n }))).filter(p => !nt.exclude.includes(p.key));
   return `<div class="lbl" style="display:flex;justify-content:space-between">Contacts on Clique Clock${people.length ? '<a data-all="1" style="color:var(--blue);letter-spacing:0;text-transform:none;cursor:pointer">Select all</a>' : ''}</div>
     <div>${people.map(p => `<button type="button" class="pick ${nt.picked.includes(p.key) ? 'on' : ''}" data-pk="${esc(p.key)}" data-pn="${esc(p.name)}">${av(p, 40)}${esc(p.name)}<span class="ck">${I('check', 16, 3)}</span></button>`).join('') || '<div class="empty">Everyone in your contacts with the app is already on the team</div>'}</div>`;
@@ -1107,7 +1106,7 @@ function contactsHtml(nt) {
 const allEditRow = nt => `<button type="button" class="opt-row swrow" data-alled="1"><span class="grow"><b>Everyone is an editor</b><small>Editors can create alarms, invite people and edit the team.</small></span><span class="tog ${nt.allEdit ? 'on' : ''}"></span></button>`;
 function rosterEdit(nt) {
   const t = team(nt.edit), own = isOwner(t), ms = members(t).filter(m => m.role !== 'owner');
-  return `${own ? `<div class="lbl">Editors</div><div class="card" style="padding:2px 16px">${allEditRow(nt)}</div>` : ''}
+  return `${own ? `<div class="card" style="padding:2px 16px;margin-top:18px">${allEditRow(nt)}</div>` : ''}
     <div class="lbl">Members</div><div class="card ${nt.allEdit ? 'alled' : ''}" id="rosterCard" style="padding:4px 14px">${ms.map(m => `<div class="rost ${nt.removed.includes(m.key) ? 'out' : ''}" data-rk="${esc(m.key)}">${av(m, 36)}<div class="grow"><b>${esc(m.name)}</b>${m.state === 'invited' ? '<small>Invited</small>' : ''}</div>${own ? `<button type="button" class="edchip ${nt.editors.includes(m.key) ? 'on' : ''}" data-ed="${esc(m.key)}">Editor</button>` : ''}<button type="button" class="rmbtn" data-rm="${esc(m.key)}">${nt.removed.includes(m.key) ? 'Undo' : 'Remove'}</button></div>`).join('') || '<div class="empty" style="padding:12px 0">No one else yet</div>'}</div>`;
 }
 const permAlert = () => `<div class="alertdim"><div class="alert"><div class="at"><b>“Clique Clock” Would Like to Access Your Contacts</b><span>Your contacts who have Clique Clock show up here so you can add them to your team. Nothing is uploaded.</span></div>
@@ -1119,7 +1118,7 @@ const sheets = {
       <div class="h2">${nt.edit ? 'Edit team' : nt.addTo ? 'Add people' : 'New team'}</div>
       ${nt.addTo ? '' : `<div class="field" style="margin-top:16px"><input id="teamIn" maxlength="30" placeholder="Team name" value="${esc(nt.name)}" autocapitalize="words"></div>
       <div class="lbl">Team color</div><div class="swatches">${TEAM_COLORS.map((c, i) => `<button type="button" class="swatch ${nt.color === i ? 'on' : ''}" data-color="${i}" style="background:${c[0]}" aria-label="${COLOR_NAMES[i]}" title="${COLOR_NAMES[i]}"></button>`).join('')}</div>`}
-      ${nt.edit ? rosterEdit(nt) : nt.addTo ? '' : `<div class="lbl">Editors</div><div class="card" style="padding:2px 16px">${allEditRow(nt)}</div>`}
+      ${nt.edit ? rosterEdit(nt) : nt.addTo ? '' : `<div class="card" style="padding:2px 16px;margin-top:18px">${allEditRow(nt)}</div>`}
       <div id="ctBox">${contactsHtml(nt)}</div>
       <div class="ctnote">${I('qr', 18)}<span>${nt.addTo || nt.edit ? 'Anyone else can join with the team code or QR.' : "Not in your contacts? You'll get a team code and QR to share once the team is made."}</span></div>
       ${nt.edit ? '<div class="sub" style="text-align:center;margin-top:16px;font-size:13px">Changes save when you close this.</div>' : `<button class="pill p-navy" type="submit" style="margin-top:18px">${nt.addTo ? 'Add to team' : 'Create team'}</button>`}
