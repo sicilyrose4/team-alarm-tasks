@@ -280,7 +280,12 @@ svg{display:block;flex:none}
 .r-act .link{color:var(--tf);opacity:.9}
 /* invite */
 .qrbox{background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 8px 30px rgba(40,90,160,.08);border-radius:32px;padding:24px;display:flex;flex-direction:column;align-items:center;margin-top:18px}
-#qr svg{width:200px;height:200px}
+#qr svg{width:170px;height:170px}
+.codehero{margin-top:18px;border-radius:32px;padding:20px 20px 18px;background:var(--tb);color:var(--tf);box-shadow:0 14px 34px -14px var(--tbs);display:flex;flex-direction:column;align-items:center;text-align:center}
+.codehero small{font:600 13px var(--f);letter-spacing:1.5px;text-transform:uppercase;opacity:.8}
+.codehero .code{font-size:52px;margin-top:6px}
+.copyc{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 14px;border-radius:20px;background:var(--chip);border:1px solid var(--chipb);font:600 14px var(--f);color:inherit}
+.orscan{text-align:center;font:500 14px var(--f);color:var(--muted);margin:18px 0 -4px}
 .code{font:600 44px var(--f);letter-spacing:10px;margin-top:14px;padding-left:10px}
 .toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 100px);transform:translateX(-50%);background:rgba(18,48,74,.88);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:#fff;font:500 15px var(--f);padding:12px 18px;border-radius:20px;z-index:60;animation:toast .3s;white-space:nowrap}
 /* step dots, resend nudge, snooze, recent */
@@ -431,6 +436,7 @@ const I = (name, s = 22, w = 2.4) => {
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-12M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/>',
     camera: '<path d="M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>',
+    copy: '<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>',
     share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/>',
     qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/>'
   };
@@ -1017,8 +1023,10 @@ const views = {
     return `<div class="scr">
       <div class="row">${backBtn()}<button class="btnsm p-white" data-act="home" style="margin-top:-8px">Done</button></div>
       <div class="h1">Invite people to ${esc(t.name)}</div>
-      <div class="sub" style="margin-top:8px">They scan this with their phone camera, or enter the code in the app.</div>
-      <div class="qrbox"><div id="qr"></div><div class="code">${esc(t.code)}</div><div class="sub">Team code</div></div>
+      <div class="sub" style="margin-top:8px">Give them the team code, or have them scan the QR with their phone camera.</div>
+      <div class="codehero" style="${tvars(t.color)}"><small>Team code</small><div class="code">${esc(t.code)}</div><button class="copyc" data-act="copycode">${I('copy', 16, 2.4)}Copy code</button></div>
+      <div class="orscan">or scan</div>
+      <div class="qrbox"><div id="qr"></div></div>
       <button class="pill p-navy" data-act="shareinvite" style="margin-top:14px">${I('share', 20)}Share invite link</button>
       <button class="pill p-white" data-act="addpeople" style="margin-top:10px">${I('users', 20)}Add from contacts</button>
     </div>`;
@@ -1568,6 +1576,7 @@ document.addEventListener('click', e => {
     case 'jointeam': { hit('joins'); const t = team(D.id); joinTeam(D.id); toast('You joined ' + (t ? t.name : 'the team')); publish(); break; }
     case 'declineteam': S.declined.push(D.id); publish(); break;
     case 'closesheet': if (ui.sheet === 'newteam') saveEdit(); ui.sheet = null; ui.confirm = null; break;
+    case 'copycode': { const t = team(ui.teamId); try { navigator.clipboard.writeText(t.code); } catch (e) {} toast('Code copied'); break; }
     case 'shareinvite': { const t = team(ui.teamId), url = inviteUrl(t);
       if (navigator.share) navigator.share({ title: 'Join ' + t.name, text: 'Join ' + t.name + ' on Clique Clock. Code: ' + t.code, url }).catch(() => {});
       else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => { toast('Link copied'); render(true); }).catch(() => {});
