@@ -1026,7 +1026,7 @@ const views = {
       <div>${backBtn()}</div>
       <div style="display:flex;flex-direction:column;align-items:center;text-align:center">
         <span class="avedit">${av({ key: S.key, me: true, name: S.nick }, 88)}<button class="avpen" data-act="editprofile" aria-label="Edit profile">${I('pencil', 15, 2.4)}</button></span>
-        <div class="h1" style="font-size:30px;margin-top:12px">${esc(S.nick)}</div>
+        <div class="h1" style="font-size:30px;margin-top:12px;color:var(--navy);text-shadow:none">${esc(S.nick)}</div>
         ${S.phone ? `<div class="sub" style="margin-top:4px">+1 ${fmtPhone(S.phone)}</div>` : ''}
         <div class="row" style="gap:8px;margin-top:12px"><span class="chip" style="background:var(--glass);border:1px solid var(--edge)">${teams.length} ${teams.length === 1 ? 'team' : 'teams'}</span></div></div>
       <div class="sec">Alarm sound</div>
