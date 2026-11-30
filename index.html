@@ -1108,7 +1108,15 @@ const allEditRow = nt => `<button type="button" class="opt-row swrow" data-alled
 function rosterEdit(nt) {
   const t = team(nt.edit), own = isOwner(t), ms = members(t).filter(m => m.role !== 'owner');
   return `${own ? `<div class="card" style="padding:2px 16px;margin-top:18px">${allEditRow(nt)}</div>` : ''}
-    <div class="lbl">Members</div><div class="card ${nt.allEdit ? 'alled' : ''}" id="rosterCard" style="padding:4px 14px">${ms.map(m => `<div class="rost ${nt.removed.includes(m.key) ? 'out' : ''}" data-rk="${esc(m.key)}">${av(m, 36)}<div class="grow"><b>${esc(m.name)}</b>${m.state === 'invited' ? '<small>Invited</small>' : ''}</div>${own ? `<button type="button" class="edchip ${nt.editors.includes(m.key) ? 'on' : ''}" data-ed="${esc(m.key)}">Editor</button>` : ''}<button type="button" class="rmbtn" data-rm="${esc(m.key)}" aria-label="${nt.removed.includes(m.key) ? 'Undo' : 'Remove ' + esc(m.name)}">${nt.removed.includes(m.key) ? 'Undo' : I('trash', 18, 2.2)}</button></div>`).join('') || '<div class="empty" style="padding:12px 0">No one else yet</div>'}</div>`;
+    <div class="lbl">Members</div><div class="card ${nt.allEdit ? 'alled' : ''}" id="rosterCard" style="padding:4px 14px">${ms.map(m => `<div class="rost ${nt.removed.includes(m.key) ? 'out' : ''}" data-rk="${esc(m.key)}">${av(m, 36)}<div class="grow"><b>${esc(m.name)}</b>${m.state === 'invited' ? '<small>Invited</small>' : ''}</div>${own ? `<button type="button" class="edchip ${nt.editors.includes(m.key) ? 'on' : ''}" data-ed="${esc(m.key)}" data-en="${esc(m.name)}">${nt.editors.includes(m.key) ? 'Can edit' : 'Let them edit'}</button>` : ''}<button type="button" class="rmbtn" data-rm="${esc(m.key)}" aria-label="${nt.removed.includes(m.key) ? 'Undo' : 'Remove ' + esc(m.name)}">${nt.removed.includes(m.key) ? 'Undo' : I('trash', 18, 2.2)}</button></div>`).join('') || '<div class="empty" style="padding:12px 0">No one else yet</div>'}</div>`;
+}
+// Phone-style alert before someone gets editing rights.
+function askEdit(name, yes) {
+  if (document.querySelector('.alertdim')) return;
+  $phone.insertAdjacentHTML('beforeend', `<div class="alertdim"><div class="alert"><div class="at"><b>Do you want to allow “${esc(name)}” to create, edit, and delete alarms?</b></div>
+    <div class="ab"><button type="button" data-ok="0">Don’t Allow</button><button type="button" data-ok="1" style="font-weight:600">Allow</button></div></div></div>`);
+  const al = $phone.querySelector('.alertdim');
+  al.addEventListener('click', ev => { const b = ev.target.closest('[data-ok]'); if (!b) return; al.remove(); if (b.dataset.ok === '1') yes(); });
 }
 const permAlert = () => `<div class="alertdim"><div class="alert"><div class="at"><b>“Clique Clock” Would Like to Access Your Contacts</b><span>Your contacts who have Clique Clock show up here so you can add them to your team. Nothing is uploaded.</span></div>
   <div class="ab"><button type="button" data-ct="no">Don’t Allow</button><button type="button" data-ct="ok" style="font-weight:600">Allow</button></div></div></div>`;
@@ -1397,7 +1405,8 @@ function wireTeamForm() {
         const box = document.getElementById('ctBox'); if (box) box.innerHTML = contactsHtml(nt); });
       return;
     }
-    const ed = e.target.closest('[data-ed]'); if (ed) { const k = ed.dataset.ed; nt.editors = nt.editors.includes(k) ? nt.editors.filter(x => x !== k) : nt.editors.concat(k); ed.classList.toggle('on'); return; }
+    const ed = e.target.closest('[data-ed]'); if (ed) { const k = ed.dataset.ed, set = on => { nt.editors = on ? nt.editors.concat(k) : nt.editors.filter(x => x !== k); ed.classList.toggle('on', on); ed.textContent = on ? 'Can edit' : 'Let them edit'; };
+      if (nt.editors.includes(k)) set(false); else askEdit(ed.dataset.en, () => set(true)); return; }
     const ae = e.target.closest('[data-alled]'); if (ae) { nt.allEdit = !nt.allEdit; ae.querySelector('.tog').classList.toggle('on', nt.allEdit); const rc = document.getElementById('rosterCard'); if (rc) rc.classList.toggle('alled', nt.allEdit); return; }
     const sw = e.target.closest('[data-color]'); if (sw) { nt.color = +sw.dataset.color; f.querySelectorAll('.swatch').forEach(x => x.classList.toggle('on', x === sw)); return; }
     const rm = e.target.closest('[data-rm]'); if (rm) { const k = rm.dataset.rm, out = !nt.removed.includes(k); nt.removed = out ? nt.removed.concat(k) : nt.removed.filter(x => x !== k); rm.closest('.rost').classList.toggle('out', out); rm.innerHTML = out ? 'Undo' : I('trash', 18, 2.2); return; }
@@ -1515,7 +1524,9 @@ document.addEventListener('click', e => {
     case 'invite': ui.teamId = D.id; ui.view = 'invite'; break;
     case 'editteam': { const t = team(ui.teamId); if (!t || !canEdit(t)) break; ui.newTeam = { edit: t.id, name: t.name, color: t.color, picked: [], removed: [], exclude: members(t).map(m => m.key), addTo: null, editors: t.editors.slice(), allEdit: t.allEdit }; ui.sheet = 'newteam'; break; }
     case 'person': ui.personKey = D.k; ui.sheet = 'person'; break;
-    case 'toggleeditor': { const t = S.ownTeams.find(x => x.id === ui.teamId); if (!t) return; t.editors = t.editors || []; t.editors = t.editors.includes(D.k) ? t.editors.filter(k => k !== D.k) : t.editors.concat(D.k); publish(); break; }
+    case 'toggleeditor': { const t = S.ownTeams.find(x => x.id === ui.teamId); if (!t) return; t.editors = t.editors || [];
+      if (t.editors.includes(D.k)) { t.editors = t.editors.filter(k => k !== D.k); publish(); break; }
+      const m = members(team(t.id)).find(x => x.key === D.k); askEdit(m ? m.name : 'them', () => { t.editors = t.editors.concat(D.k); publish(); render(true); }); return; }
     case 'askowner': { const t = team(ui.teamId), m = members(t).find(x => x.key === D.k); if (!m || t.handoff === m.key) return; ui.confirm = { title: 'Make ' + esc(m.name) + ' the owner?', body: "The team moves to their phone. You'll stay on the team as an editor.", label: 'Make owner', act: 'handoff', k: m.key, navy: true }; ui.sheet = 'confirm'; break; }
     case 'handoff': { const t = S.ownTeams.find(x => x.id === ui.teamId); if (t) { t.handoff = ui.confirm.k; toast('Handing it over...'); publish(); } ui.sheet = null; ui.confirm = null; break; }
     case 'askremove': { const t = team(ui.teamId), m = members(t).find(x => x.key === D.k); if (!m) return; ui.confirm = { title: 'Remove ' + esc(m.name) + '?', body: "They'll stop getting this team's alarms.", label: 'Remove', act: 'doremove', k: m.key }; ui.sheet = 'confirm'; break; }
