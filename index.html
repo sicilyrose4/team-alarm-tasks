@@ -124,7 +124,7 @@ svg{display:block;flex:none}
 .card{display:block;width:100%;background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 8px 30px rgba(40,90,160,.08);border-radius:26px;padding:16px 18px;transition:transform .12s}
 .fab,.fab-in{background:var(--navy);color:#fff;border-radius:32px;padding:16px 22px 16px 18px;font:600 17px var(--f);display:flex;gap:8px;align-items:center;box-shadow:0 14px 30px -6px rgba(18,48,74,.4);transition:transform .12s}
 .fab{position:fixed;right:max(20px,calc(50% - 195px));bottom:calc(var(--safe-b) + 24px);z-index:20}
-.fab-in{width:max-content}.pair{display:flex;gap:10px}.pair .fab-in{flex:1;width:auto;justify-content:center;padding:16px 12px;font-size:16px;gap:7px}.fab-in.soft{background:rgba(18,48,74,.14);color:var(--navy);box-shadow:none;border:1px solid rgba(18,48,74,.08)}.fab-in:active{transform:scale(.97)}
+.fab-in{width:max-content}.pair{display:flex;gap:10px}.fab-in.solo{width:100%;justify-content:center;margin-top:12px;font-size:16px}.pair .fab-in{flex:1;width:auto;justify-content:center;padding:16px 12px;font-size:16px;gap:7px}.fab-in.soft{background:rgba(18,48,74,.14);color:var(--navy);box-shadow:none;border:1px solid rgba(18,48,74,.08)}.fab-in:active{transform:scale(.97)}
 .addrow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 2px;font:500 16px var(--f);color:var(--muted)}
 .addic{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--edge);background:rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;flex:none;color:var(--faint)}
 .empty{font:500 15px var(--f);color:var(--faint);padding:2px 2px 4px}
@@ -936,9 +936,9 @@ const views = {
     let top;
     if (live) top = `<div class="sec">Ringing now</div>` + liveCard(live);
     else if (ups.length) top = `<div class="sec">Next alarm${ups.length > 1 ? 's' : ''}</div>` + carousel('home', ups);
-    else if (empty) top = `<div style="height:8px"></div>
-      <button class="role" style="background:linear-gradient(140deg,#12304a,#1f5f7a);color:#fff" data-act="code"><div><b>Join a team</b><small>Use a code or invite</small></div><span class="arr">${I('right', 24)}</span></button>
-      <button class="role" style="background:linear-gradient(140deg,#5b8cff,#5fd3c5);color:#fff" data-act="newteam"><div><b>Create a team</b><small>Set alarms and see who's up</small></div><span class="arr">${I('right', 24)}</span></button>`;
+    else if (empty) top = `<button class="start" data-act="code"><b>Join a team</b><small>Enter the code someone on the team shared with you.</small>
+      <span class="startf"><span>JOIN CODE</span><span class="go">${I('right', 18, 2.6)}</span></span></button>
+      <button class="fab-in soft solo" data-act="newteam">${I('plus', 19, 2.4)}Or create a team instead</button>`;
     else top = `<div class="sec">Next alarm</div><div class="card nonext"><b>No alarms coming up</b><small>${teams.some(canEdit) ? 'Create one and everyone on the team gets it.' : 'Alarms set for your teams show up here.'}</small></div>`;
     return `<div class="scr">
       ${header('')}
