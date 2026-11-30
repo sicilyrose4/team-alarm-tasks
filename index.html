@@ -457,14 +457,14 @@ const I = (name, s = 22, w = 2.4) => {
   return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${P[name] || ''}</svg>`;
 };
 
-/* ================= Theme: dark unless you switch to light in your profile ================= */
+/* ================= Theme: light unless you switch to dark in your profile ================= */
 const dark = () => document.documentElement.dataset.theme === 'dark';
 function setTheme(on) {
   document.documentElement.dataset.theme = on ? 'dark' : 'light';
   try { localStorage.setItem('cc-theme', on ? 'dark' : 'light'); } catch (e) {}
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = on ? '#070d18' : '#a6c4f8';
 }
-setTheme((() => { try { return localStorage.getItem('cc-theme') !== 'light'; } catch (e) { return true; } })());
+setTheme((() => { try { return localStorage.getItem('cc-theme') === 'dark'; } catch (e) { return false; } })());
 
 /* ================= State (this tab only; every visit starts fresh) ================= */
 let saved = {};
