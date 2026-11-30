@@ -1376,7 +1376,7 @@ function afterRender(screen) {
         const done = msg => { ui.homeLooking = false; ui.homeErr = msg || ''; render(true); };
         if (t && t.removed.includes(S.key)) return done('You were removed from ' + esc(t.name) + '. Ask someone on the team to add you back.');
         if (t) { joinTeam(t.id); hit('joins'); ui.homeCode = ''; toast('You joined ' + t.name); publish(); return done(); }
-        if (Date.now() - start < 12000) return setTimeout(look, 500);
+        if (Date.now() - start < 4000) return setTimeout(look, 500);
         done("Couldn't find a team with that code. Check it with whoever shared it.");
       })(); }); }
   if (screen === 'create') { wireWheel(); const ti = document.getElementById('titleIn'); if (ti) ti.addEventListener('input', () => { ui.draft.name = ti.value; }); }
@@ -1394,7 +1394,7 @@ function afterRender(screen) {
         const t = [...teamsAll().values()].find(x => x.code === v);
         if (t && t.removed.includes(S.key)) { ui.joinErr = 'You were removed from ' + esc(t.name) + '. Ask someone on the team to add you back.'; render(true); return; }
         if (t) { joinTeam(t.id); hit('joins'); ui.sheet = null; ui.joinErr = ''; toast('You joined ' + t.name); publish(); render(true); return; }
-        if (Date.now() - start < 12000) { setTimeout(look, 500); return; }
+        if (Date.now() - start < 4000) { setTimeout(look, 500); return; }
         ui.joinErr = "Couldn't find a team with that code. Check it with whoever shared it."; render(true);
       })(); });
   }
