@@ -1143,7 +1143,7 @@ const sheets = {
       <div class="h2">${nt.edit ? 'Edit team' : nt.addTo ? 'Add people' : 'New team'}</div>
       ${nt.addTo ? '' : `<div class="field" style="margin-top:16px"><input id="teamIn" maxlength="30" placeholder="Team name" value="${esc(nt.name)}" autocapitalize="words"></div>
       <div class="lbl">Team color</div><div class="swatches">${TEAM_COLORS.map((c, i) => `<button type="button" class="swatch ${nt.color === i ? 'on' : ''}" data-color="${i}" style="background:${c[0]}" aria-label="${COLOR_NAMES[i]}" title="${COLOR_NAMES[i]}"></button>`).join('')}</div>`}
-      ${nt.edit ? rosterEdit(nt) : nt.addTo ? '' : `<div class="card" style="padding:2px 16px;margin-top:18px">${allEditRow(nt)}</div>${skipRow(nt)}`}
+      ${nt.edit ? rosterEdit(nt) : nt.addTo ? '' : `<div class="card" style="padding:2px 16px;margin-top:18px">${allEditRow(nt)}</div>`}
       <div id="ctBox">${contactsHtml(nt)}</div>
       <div class="ctnote">${I('qr', 18)}<span>${nt.addTo || nt.edit ? 'Anyone else can join with the team code or QR.' : "Not in your contacts? You'll get a team code and QR to share once the team is made."}</span></div>
       ${nt.edit ? '<div class="sub" style="text-align:center;margin-top:16px;font-size:13px">Changes save when you close this.</div>' : `<button class="pill p-navy" type="submit" style="margin-top:18px">${nt.addTo ? 'Add to team' : 'Create team'}</button>`}
