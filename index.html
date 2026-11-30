@@ -329,7 +329,9 @@ svg{display:block;flex:none}
 .burst i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;animation:burst 1.3s cubic-bezier(.15,.7,.3,1) both}
 @keyframes burst{from{transform:rotate(var(--a)) translateX(0) scale(1.2);opacity:1}to{transform:rotate(var(--a)) translateX(var(--d)) scale(.3);opacity:0}}
 /* profile */
-.editp{background:var(--glass);border:1px solid var(--edge);color:var(--navy);font-weight:600;cursor:pointer}
+.avedit{position:relative;display:inline-block}
+.avpen{position:absolute;top:-2px;right:-6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--navy);border:1px solid var(--edge);box-shadow:0 4px 12px rgba(1,20,60,.16);cursor:pointer}
+html[data-theme=dark] .avpen{background:#1c2a40;color:#e8f0fa;border-color:rgba(255,255,255,.14)}
 .upl{display:inline-flex;align-items:center;gap:6px;cursor:pointer;position:relative;overflow:hidden}
 .upl input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
 /* dark theme */
@@ -1047,10 +1049,10 @@ const views = {
     return `<div class="scr">
       <div>${backBtn()}</div>
       <div style="display:flex;flex-direction:column;align-items:center;text-align:center">
-        ${av({ key: S.key, me: true, name: S.nick }, 88)}
+        <span class="avedit">${av({ key: S.key, me: true, name: S.nick }, 88)}<button class="avpen" data-act="editprofile" aria-label="Edit profile">${I('pencil', 15, 2.4)}</button></span>
         <div class="h1" style="font-size:30px;margin-top:12px">${esc(S.nick)}</div>
         ${S.phone ? `<div class="sub" style="margin-top:4px">+1 ${fmtPhone(S.phone)}</div>` : ''}
-        <div class="row" style="gap:8px;margin-top:12px"><span class="chip" style="background:var(--glass);border:1px solid var(--edge)">${teams.length} ${teams.length === 1 ? 'team' : 'teams'}</span><button class="chip editp" data-act="editprofile">${I('pencil', 14, 2.4)}Edit profile</button></div></div>
+        <div class="row" style="gap:8px;margin-top:12px"><span class="chip" style="background:var(--glass);border:1px solid var(--edge)">${teams.length} ${teams.length === 1 ? 'team' : 'teams'}</span></div></div>
       <div class="sec">Appearance</div>
       <div class="card" style="padding:2px 16px"><button class="opt-row" data-act="theme">Dark mode<span class="tog ${dark() ? 'on' : ''}"></span></button></div>
       <div class="sec">Alarm sound</div>
