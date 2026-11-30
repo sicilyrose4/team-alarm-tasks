@@ -193,6 +193,7 @@ svg{display:block;flex:none}
 .field input{border:0;outline:0;background:none;width:100%;font:500 20px var(--f);-webkit-user-select:text;user-select:text}
 .field input::placeholder{color:rgba(18,48,74,.35)}
 /* sheet */
+.sheet.still,.dim.still{animation:none}
 .dim{position:fixed;inset:0;background:rgba(18,48,74,.28);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:40;animation:fade .2s}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-width:430px;margin:0 auto;background:rgba(238,246,252,.82);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);border-top:1px solid #fff;border-radius:34px 34px 0 0;padding:12px 20px calc(var(--safe-b) + 24px);z-index:41;animation:up .32s cubic-bezier(.2,.8,.2,1);max-height:calc(var(--sh) * .92);overflow-y:auto}
 .sheetx{position:absolute;top:14px;right:16px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(18,48,74,.07);color:var(--navy);transition:transform .12s;z-index:1}.sheetx:active{transform:scale(.92)}
@@ -1308,8 +1309,10 @@ function render(force) {
     if (ui.sheet && sheets[ui.sheet] && !RING_SCREENS.has(screen) && screen !== 'role' && screen !== 'name' && screen !== 'phone' && screen !== 'verify') html += `<div class="dim" data-act="closesheet"></div>` + sheets[ui.sheet]();
     if (ui.toast && Date.now() < ui.toastT) html += `<div class="toast">${esc(ui.toast)}</div>`;
     if (entering || force || html !== ui.lastHtml) {
-      const y = getY();
+      const y = getY(), oldSheet = ui.sheet && ui.shownSheet === ui.sheet && $app.querySelector('.sheet'), sy = oldSheet ? oldSheet.scrollTop : 0;
       $app.innerHTML = html; ui.lastHtml = html;
+      if (oldSheet) { const sh = $app.querySelector('.sheet'); $app.querySelectorAll('.sheet,.dim').forEach(el => el.classList.add('still')); if (sh) sh.scrollTop = sy; }   // an open sheet redraws in place instead of sliding up again
+      ui.shownSheet = ui.sheet;
       if (entering && screen === 'allup') burst(tcol(team(ui.occ.a.team).color));
       if (entering) { setY(0); const r = $app.querySelector('.scr'); if (r) { r.classList.add('enter'); setTimeout(() => r.classList.remove('enter'), 900); } onEnter(screen); }
       else { setY(y); if (screen === 'name' || screen === 'phone' || screen === 'verify') onEnter(screen); }   // forms need their listeners again after a redraw
