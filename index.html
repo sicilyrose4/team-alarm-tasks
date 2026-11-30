@@ -334,58 +334,12 @@ svg{display:block;flex:none}
 /* profile */
 .avedit{position:relative;display:inline-block}
 .avpen{position:absolute;top:-2px;right:-6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--navy);border:1px solid var(--edge);box-shadow:0 4px 12px rgba(1,20,60,.16);cursor:pointer}
-html[data-theme=dark] .avpen{background:#1c2a40;color:#e8f0fa;border-color:rgba(255,255,255,.14)}
 .upl{display:inline-flex;align-items:center;gap:6px;cursor:pointer;position:relative;overflow:hidden}
 .upl input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
-/* dark theme */
-html[data-theme=dark]{--navy:#e8f0fa;--muted:rgba(232,240,250,.62);--faint:rgba(232,240,250,.4);--line:rgba(255,255,255,.09);--bg:#13213a;
-  --glass:rgba(255,255,255,.07);--edge:rgba(255,255,255,.12);--card:rgba(255,255,255,.07);
-  --grad:radial-gradient(90% 45% at 10% 0%,#1d3d7a 0%,rgba(29,61,122,0) 70%),radial-gradient(80% 45% at 100% 28%,#0f4a63 0%,rgba(15,74,99,0) 70%),radial-gradient(90% 45% at 20% 75%,#16306a 0%,rgba(22,48,106,0) 70%),radial-gradient(80% 40% at 90% 100%,#0e4d48 0%,rgba(14,77,72,0) 70%),#070d18}
-html[data-theme=dark].framed,html[data-theme=dark].framed body{background:radial-gradient(70% 60% at 25% 20%,#16213a 0%,rgba(22,33,58,0) 70%),radial-gradient(60% 60% at 85% 80%,#0f2a2e 0%,rgba(15,42,46,0) 70%),#05080f}
-html[data-theme=dark].framed .phone{box-shadow:0 0 0 10px rgba(255,255,255,.08),0 0 0 11px rgba(255,255,255,.16),0 0 0 12px rgba(0,0,0,.4),0 50px 90px -20px rgba(0,0,0,.6)}
-html[data-theme=dark] .p-navy,html[data-theme=dark] .fab,html[data-theme=dark] .fab-in{background:#e8f0fa;color:#0b1828;box-shadow:0 12px 28px -8px rgba(0,0,0,.5)}
-html[data-theme=dark] .fab-in.soft{background:rgba(255,255,255,.1);color:var(--navy);border-color:rgba(255,255,255,.1)}
-html[data-theme=dark] .field,html[data-theme=dark] .otp i{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
-html[data-theme=dark] .field input::placeholder{color:rgba(232,240,250,.35)}
-html[data-theme=dark] .sheet{background:rgba(14,22,36,.88);border-top-color:rgba(255,255,255,.12)}
-html[data-theme=dark] .sheetx{background:rgba(255,255,255,.09)}
-html[data-theme=dark] .grab{background:rgba(255,255,255,.22)}
-html[data-theme=dark] .dim{background:rgba(0,0,0,.5)}
-html[data-theme=dark] .back{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
-html[data-theme=dark] .teamrow .go{background:rgba(255,255,255,.1)}
-html[data-theme=dark] .addic{background:rgba(255,255,255,.05)}
-html[data-theme=dark] .tag{background:rgba(255,255,255,.1)}
-html[data-theme=dark] .ch,html[data-theme=dark] .days button,html[data-theme=dark] .ampm button,html[data-theme=dark] .rmbtn,html[data-theme=dark] .edchip{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12)}
-html[data-theme=dark] .ch.on,html[data-theme=dark] .days button.on{background:var(--lime);color:#0b1828;border-color:var(--lime)}
-html[data-theme=dark] .ampm button.on,html[data-theme=dark] .edchip.on{background:#e8f0fa;color:#0b1828}
-html[data-theme=dark] .rmbtn{color:#ff8a9c}
-html[data-theme=dark] .pick .ck{border-color:rgba(255,255,255,.25)}
-html[data-theme=dark] .pick.on .ck{background:var(--lime);border-color:var(--lime);color:#0b1828}
-html[data-theme=dark] .tog{background:rgba(255,255,255,.18)}
-html[data-theme=dark] .swatch.on{box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),0 0 0 3px #0e1624,0 0 0 5px #e8f0fa}
-html[data-theme=dark] .menu{background:rgba(20,30,46,.95)}
-html[data-theme=dark] .half{background:rgba(110,160,255,.16)}
-html[data-theme=dark] .toast{background:rgba(232,240,250,.94);color:#0b1828}
-html[data-theme=dark] #qr{background:#fff;padding:14px;border-radius:20px}
-html[data-theme=dark] #banner{background:rgba(32,36,46,.9);color:#fff}
-html[data-theme=dark] #banner small{color:#c9cfdd}html[data-theme=dark] #banner .bt{color:#9aa2b5}
-html[data-theme=dark] .alert{background:rgba(44,44,48,.95)}html[data-theme=dark] .alert b,html[data-theme=dark] .alert span{color:#fff}
-html[data-theme=dark] .ab,html[data-theme=dark] .ab button+button{border-color:rgba(255,255,255,.15)}
-html[data-theme=dark] .ab button{color:#0a84ff}
-html[data-theme=dark] .unsend{background:rgba(255,255,255,.1)}
-html[data-theme=dark] .rost+.rost{border-top-color:var(--line)}
-html[data-theme=dark] .wordmark{color:rgba(150,190,255,.2);text-shadow:none}
-html[data-theme=dark] #hb stop:first-child{stop-color:#dbe9ff}html[data-theme=dark] #hb stop:last-child{stop-color:#8fd0ff}
-html[data-theme=dark] .role{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 16px 36px -14px rgba(0,0,0,.6)}
-html[data-theme=dark] .role[data-v=player]{background:linear-gradient(140deg,#23476b,#2f7a8f)!important}
-html[data-theme=dark] .start{background:linear-gradient(140deg,#23476b,#2f7a8f)}
-html[data-theme=dark] .hi,html[data-theme=dark] .h1{text-shadow:0 2px 24px rgba(0,0,0,.35)}
-html[data-theme=dark] .steps i{background:rgba(255,255,255,.3)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg button{padding:12px 14px;border-radius:18px;background:var(--glass);border:1.5px solid var(--edge);text-align:left;transition:transform .12s}
 .seg button:active{transform:scale(.97)}.seg b{display:block;font:600 15px var(--f)}.seg small{display:block;font:500 12px var(--f);color:var(--muted);margin-top:2px}
 .seg button.on{border-color:var(--navy);background:rgba(255,255,255,.75)}
-html[data-theme=dark] .seg button.on{border-color:#e8f0fa;background:rgba(255,255,255,.12)}
 .rule{text-align:center;font-size:13px;margin-top:8px}
 /* motion */
 .enter>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
@@ -479,14 +433,6 @@ const I = (name, s = 22, w = 2.4) => {
   return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${P[name] || ''}</svg>`;
 };
 
-/* ================= Theme: light unless you switch to dark in your profile ================= */
-const dark = () => document.documentElement.dataset.theme === 'dark';
-function setTheme(on) {
-  document.documentElement.dataset.theme = on ? 'dark' : 'light';
-  try { localStorage.setItem('cc-theme', on ? 'dark' : 'light'); } catch (e) {}
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = on ? '#070d18' : '#a6c4f8';
-}
-setTheme((() => { try { return localStorage.getItem('cc-theme') === 'dark'; } catch (e) { return false; } })());
 
 /* ================= State (this tab only; every visit starts fresh) ================= */
 let saved = {};
@@ -1083,8 +1029,6 @@ const views = {
         <div class="h1" style="font-size:30px;margin-top:12px">${esc(S.nick)}</div>
         ${S.phone ? `<div class="sub" style="margin-top:4px">+1 ${fmtPhone(S.phone)}</div>` : ''}
         <div class="row" style="gap:8px;margin-top:12px"><span class="chip" style="background:var(--glass);border:1px solid var(--edge)">${teams.length} ${teams.length === 1 ? 'team' : 'teams'}</span></div></div>
-      <div class="sec">Appearance</div>
-      <div class="card" style="padding:2px 16px"><button class="opt-row" data-act="theme">Dark mode<span class="tog ${dark() ? 'on' : ''}"></span></button></div>
       <div class="sec">Alarm sound</div>
       <div class="card" style="padding:4px 16px">${Object.keys(SOUNDS).map(n => `<button class="opt-row" data-act="sound" data-v="${n}">${n}<span class="ck">${S.sound === n ? I('check', 20, 3) : ''}</span></button>`).join('')}
         <button class="opt-row" data-act="vibrate">Vibrate<span class="tog ${S.vibrate ? 'on' : ''}"></span></button></div>
@@ -1358,7 +1302,7 @@ function render(force) {
   }
   ui.screen = screen;
   const ringing = RING_SCREENS.has(screen);
-  const tc = ringing ? tcol(team(ui.occ.a.team).color) : ['', dark() ? '#ffffff' : '#12304a'];
+  const tc = ringing ? tcol(team(ui.occ.a.team).color) : ['', '#12304a'];
   if (framed()) { document.body.style.background = ''; $phone.style.background = tc[0]; $sbar.style.color = tc[1]; $home.style.background = tc[1]; }
   else document.body.style.background = tc[0];
   $clock.textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/, '');
@@ -1595,7 +1539,6 @@ document.addEventListener('click', e => {
     case 'editprofile': ui.sheet = 'profile'; break;
     case 'avcolor': S.avColor = D.v; S.photo = ''; publish(); break;
     case 'nophoto': S.photo = ''; publish(); break;
-    case 'theme': setTheme(!dark()); break;
     case 'sound': S.sound = D.v; save(); tone(true, D.v); break;
     case 'vibrate': S.vibrate = !S.vibrate; save(); buzz(80); break;
     case 'askreset': ui.confirm = { title: 'Sign out?', body: 'This phone leaves its teams and starts over from the beginning.', label: 'Sign out', act: 'reset' }; ui.sheet = 'confirm'; break;
