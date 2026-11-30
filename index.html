@@ -174,6 +174,10 @@ svg{display:block;flex:none}
 .codecard{display:flex;align-items:center;gap:12px;padding:14px 16px}.codecard b{font:600 24px var(--f);letter-spacing:4px}.codecard small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .tprow{display:flex;align-items:center;gap:14px;margin-top:14px}
 .teamrow .sw{width:40px;height:40px;border-radius:50%;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(18,48,74,.1)}
+.teamrow.tinted{background:var(--tb);color:var(--tf);border-color:transparent;box-shadow:0 10px 26px -12px var(--tbs)}
+.teamrow.tinted small{color:inherit;opacity:.78}
+.teamrow.tinted .tb:not(.ph){background:var(--chip)!important;box-shadow:inset 0 0 0 1px var(--chipb)}
+.teamrow.tinted .go{background:var(--chip);color:inherit}
 .teamrow .go{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;flex:none;color:var(--navy)}
 .editbtn{position:absolute;top:22px;right:20px;display:flex;align-items:center;gap:6px;padding:4px 0;font:600 15px var(--f);color:inherit;background:none;border:0;transition:transform .12s}.editbtn:active{transform:scale(.95)}
 .rost{display:flex;align-items:center;gap:12px;padding:8px 0;font:600 16px var(--f)}.rost+.rost{border-top:1px solid rgba(18,48,74,.07)}.rost .grow small{display:block;font:500 12px var(--f);color:var(--muted)}
@@ -414,7 +418,7 @@ const tcol = c => TEAM_COLORS[c] || TEAM_COLORS[0];
 const okPhoto = v => typeof v === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < 40000 ? v : '';
 // A team's circle: its photo, or its color with the first letter of its name.
 const tbadge = (t, size, id) => { const tc = tcol(t.color), l = ((t.name || '').match(/[A-Za-z0-9]/) || [''])[0].toUpperCase();
-  return `<span class="sw tb" ${id ? `id="${id}"` : ''} style="width:${size}px;height:${size}px;font-size:${Math.round(size * .44)}px;color:${tc[1]};background:${t.photo ? `url(${t.photo}) center/cover` : tc[0]}">${t.photo ? '' : l}</span>`; };
+  return `<span class="sw tb ${t.photo ? 'ph' : ''}" ${id ? `id="${id}"` : ''} style="width:${size}px;height:${size}px;font-size:${Math.round(size * .44)}px;color:${tc[1]};background:${t.photo ? `url(${t.photo}) center/cover` : tc[0]}">${t.photo ? '' : l}</span>`; };
 const tvars = c => { const t = tcol(c); return `--tb:${t[0]};--tf:${t[1]};--ta:${t[2]};--tbs:${t[3]};--tc:${t[1] === '#ffffff' ? '#12304a' : '#ffffff'};--chip:${t[1] === '#ffffff' ? 'rgba(255,255,255,.22)' : 'rgba(18,48,74,.07)'};--chipb:${t[1] === '#ffffff' ? 'rgba(255,255,255,.45)' : 'rgba(18,48,74,.12)'};--ring:${t[3]}`; };
 const shortCoach = n => n.replace(/^coach\s+/i, '');
 
@@ -1051,7 +1055,7 @@ function header(tag) {
 function teamPill(t) {
   const al = alarmsAll().filter(a => a.team === t.id), n = members(t).filter(m => m.state === 'in').length, nx = nextUp(al);
   const f = nx && fmt(nx.a.hh, nx.a.mm);
-  return `<button class="teamrow" data-act="team" data-id="${esc(t.id)}">${tbadge(t, 40)}<div class="grow"><b>${esc(t.name)}</b><small>${nx ? 'Next ' + f.hm + ' ' + f.ap + ' ' + dayLabel(nx.date).replace(/^(Today|Tomorrow)$/, m => m.toLowerCase()) : al.length ? al.length + ' alarms' : 'No alarms yet'} · ${n} ${n === 1 ? 'person' : 'people'}</small></div><span class="go">${I('right', 18, 2.6)}</span></button>`;
+  return `<button class="teamrow tinted" style="${tvars(t.color)}" data-act="team" data-id="${esc(t.id)}">${tbadge(t, 40)}<div class="grow"><b>${esc(t.name)}</b><small>${nx ? 'Next ' + f.hm + ' ' + f.ap + ' ' + dayLabel(nx.date).replace(/^(Today|Tomorrow)$/, m => m.toLowerCase()) : al.length ? al.length + ' alarms' : 'No alarms yet'} · ${n} ${n === 1 ? 'person' : 'people'}</small></div><span class="go">${I('right', 18, 2.6)}</span></button>`;
 }
 const teamRow = teamPill;
 function liveCard(lo) {
