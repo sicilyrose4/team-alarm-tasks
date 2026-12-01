@@ -47,9 +47,18 @@ const API = 'https://abacus.jasoncameron.dev/get/d1n0s4urs-team-alarm/';
 const SESSION = { users: 6, visits: 6, alarms: 1, teams: 1, joins: 5, rings: 5, wakeups: 5, snoozes: 3 };
 const KEYS = [['visits', 'App opens'], ['signup-player', 'Sign-ups (joined a team)'], ['signup-coach', 'Sign-ups (created a team)'], ['teams', 'Teams created'], ['joins', 'Team joins'],
   ['alarms', 'Alarms created'], ['rings', 'Times an alarm rang'], ['wakeups', '"I\'m up" taps'], ['snoozes', 'Snoozes'], ['excuses', 'Excuse requests'], ['excuse-approved', 'Excuses approved'], ['excuse-denied', 'Excuses denied']];
-const get = k => fetch(API + k).then(r => r.json()).then(j => Math.max(0, j.value || 0)).catch(() => 0).then(v => v + (SESSION[k] || 0));
+// The counter service sometimes drops a request, so retry before giving up, and show a dash rather than a number that leaves out the live counts.
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function get(k) {
+  for (let i = 0; i < 4; i++) {
+    try { const r = await fetch(API + k, { cache: 'no-store' }); if (r.ok) { const j = await r.json(); return Math.max(0, j.value || 0) + (SESSION[k] || 0); } if (r.status === 404) return SESSION[k] || 0; } catch (e) {}
+    await sleep(600 * (i + 1));
+  }
+  return '–';
+}
 (async () => {
-  const [users, vals] = await Promise.all([get('users'), Promise.all(KEYS.map(k => get(k[0])))]);
+  const users = await get('users'), vals = [];
+  for (const k of KEYS) vals.push(await get(k[0]));   // one at a time so the service doesn't turn requests away
   document.getElementById('users').textContent = users;
   document.getElementById('grid').innerHTML = KEYS.map((k, i) => `<div class="card"><b>${vals[i]}</b><small>${k[1]}</small></div>`).join('');
   document.getElementById('stamp').textContent = 'Live as of ' + new Date().toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
