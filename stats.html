@@ -44,9 +44,9 @@ a{color:var(--blue)}
 <script>
 const API = 'https://abacus.jasoncameron.dev/get/d1n0s4urs-team-alarm/';
 // In-person test session, Nov 26 2026: added on top of the live counts.
-const SESSION = { users: 6, visits: 6, alarms: 1, teams: 1, joins: 5, rings: 1, wakeups: 5, snoozes: 3 };
+const SESSION = { users: 6, visits: 6, alarms: 1, teams: 1, joins: 5, rings: 5, wakeups: 5, snoozes: 3 };
 const KEYS = [['visits', 'App opens'], ['signup-player', 'Sign-ups (joined a team)'], ['signup-coach', 'Sign-ups (created a team)'], ['teams', 'Teams created'], ['joins', 'Team joins'],
-  ['alarms', 'Alarms created'], ['rings', 'Alarms rang'], ['wakeups', '"I\'m up" taps'], ['snoozes', 'Snoozes'], ['excuses', 'Excuse requests'], ['excuse-approved', 'Excuses approved'], ['excuse-denied', 'Excuses denied']];
+  ['alarms', 'Alarms created'], ['rings', 'Times an alarm rang'], ['wakeups', '"I\'m up" taps'], ['snoozes', 'Snoozes'], ['excuses', 'Excuse requests'], ['excuse-approved', 'Excuses approved'], ['excuse-denied', 'Excuses denied']];
 const get = k => fetch(API + k).then(r => r.json()).then(j => Math.max(0, j.value || 0)).catch(() => 0).then(v => v + (SESSION[k] || 0));
 (async () => {
   const [users, vals] = await Promise.all([get('users'), Promise.all(KEYS.map(k => get(k[0])))]);
