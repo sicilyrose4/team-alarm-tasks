@@ -47,11 +47,12 @@ const API = 'https://abacus.jasoncameron.dev/get/d1n0s4urs-team-alarm/';
 const SESSION = { users: 6, visits: 6, alarms: 1, teams: 1, joins: 5, rings: 5, wakeups: 5, snoozes: 3 };
 const dkey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 SESSION['day-2026-11-26'] = SESSION.users;   // the in-person session's people count on that day too
+SESSION['day-2026-11-26'] += 6; SESSION['day-2026-11-29'] = -6;   // 6 of the Nov 29 users belong to Nov 26
 // The counter service sometimes drops a request, so retry before giving up, and show a dash rather than a number that leaves out the live counts.
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function get(k) {
   for (let i = 0; i < 4; i++) {
-    try { const r = await fetch(API + k, { cache: 'no-store' }); if (r.ok) { const j = await r.json(); return Math.max(0, j.value || 0) + (SESSION[k] || 0); } if (r.status === 404) return SESSION[k] || 0; } catch (e) {}
+    try { const r = await fetch(API + k, { cache: 'no-store' }); if (r.ok) { const j = await r.json(); return Math.max(0, (j.value || 0) + (SESSION[k] || 0)); } if (r.status === 404) return SESSION[k] || 0; } catch (e) {}
     await sleep(600 * (i + 1));
   }
   return '–';
