@@ -35,7 +35,7 @@ a{color:var(--blue)}
 <main>
   <div class="date" id="stamp">Loading live numbers...</div>
   <h1>Clique Clock analytics</h1>
-  <div class="hero"><div><b id="users">–</b><small>unique users</small></div><div class="side"><b id="ups">–</b><small>"I'm up" taps</small></div></div>
+  <div class="hero"><div><b id="users">–</b><small>unique users</small></div></div>
   <div class="sec">What people did</div>
   <div class="grid" id="grid"></div>
   <p class="note">Counts are anonymous: the app only sends "+1" for an event, never names or teams. A user is one device the first time it opens
@@ -51,7 +51,6 @@ const get = k => fetch(API + k).then(r => r.json()).then(j => Math.max(0, j.valu
 (async () => {
   const [users, vals] = await Promise.all([get('users'), Promise.all(KEYS.map(k => get(k[0])))]);
   document.getElementById('users').textContent = users;
-  document.getElementById('ups').textContent = vals[KEYS.findIndex(k => k[0] === 'wakeups')];
   document.getElementById('grid').innerHTML = KEYS.map((k, i) => `<div class="card"><b>${vals[i]}</b><small>${k[1]}</small></div>`).join('');
   document.getElementById('stamp').textContent = 'Live as of ' + new Date().toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 })();
