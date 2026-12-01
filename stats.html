@@ -21,12 +21,15 @@ h1{font:800 36px/1.1 var(--f);margin-top:4px}
 .card{background:#fff;border-radius:22px;padding:16px 18px}
 .card b{display:block;font:800 34px var(--f);font-variant-numeric:tabular-nums}
 .card small{font:700 14px var(--f);color:var(--muted)}
-.bars{background:#fff;border-radius:22px;padding:20px 18px 14px;display:flex;align-items:flex-end;gap:6px;height:220px}
-.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;min-width:0}
-.bar i{display:block;width:100%;background:var(--purple);border-radius:8px 8px 4px 4px;min-height:3px}
-.bar.today i{background:var(--blue)}
-.bar span{font:700 11px var(--f);color:var(--muted);white-space:nowrap}
-.bar em{font:800 12px var(--f);font-style:normal}
+.bars{background:#fff;border-radius:22px;padding:20px 18px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px}
+.yax{position:relative;height:160px;min-width:18px}
+.yax span{position:absolute;right:0;transform:translateY(50%);font:700 11px var(--f);color:var(--muted);font-variant-numeric:tabular-nums}
+.plot{position:relative;height:160px;display:flex;align-items:flex-end;gap:6px}
+.gl{position:absolute;left:0;right:0;border-top:1px solid rgba(18,48,74,.08)}
+.bar{flex:1;min-width:0;position:relative;z-index:1;display:block;background:var(--purple);border-radius:8px 8px 4px 4px;min-height:0}
+.bar.today{background:var(--blue)}
+.dates{grid-column:2;display:flex;gap:6px;margin-top:8px}
+.dates span{flex:1;min-width:0;text-align:center;font:700 11px var(--f);color:var(--muted);white-space:nowrap}
 p.note{font:600 14px/1.45 var(--f);color:var(--muted);margin-top:26px}
 a{color:var(--blue)}
 </style>
@@ -63,7 +66,13 @@ async function get(k) {
   for (const d of days) daily.push(await get('day-' + dkey(d)));   // one at a time so the service doesn't turn requests away
   document.getElementById('users').textContent = users;
   const n = daily.map(v => typeof v === 'number' ? v : 0), max = Math.max(1, ...n);
-  document.getElementById('bars').innerHTML = days.map((d, i) => `<div class="bar ${i === 13 ? 'today' : ''}"><em>${daily[i] || ''}</em><i style="height:${n[i] / max * 150}px"></i><span>${d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' })}</span></div>`).join('');
+  // y axis: about 4 steps of a round size (1, 2, 5, 10, ...)
+  const raw = max / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = Math.max(1, [1, 2, 5, 10].map(m => m * mag).find(v => v >= raw)), top = Math.ceil(max / step) * step, H = 160;
+  const ticks = []; for (let v = 0; v <= top; v += step) ticks.push(v);
+  document.getElementById('bars').innerHTML =
+    `<div class="yax">${ticks.map(v => `<span style="bottom:${v / top * H}px">${v}</span>`).join('')}</div>` +
+    `<div class="plot">${ticks.map(v => `<i class="gl" style="bottom:${v / top * H}px"></i>`).join('')}${days.map((d, i) => `<i class="bar ${i === 13 ? 'today' : ''}" style="height:${n[i] / top * H}px" title="${n[i]}"></i>`).join('')}</div>` +
+    `<div class="dates">${days.map(d => `<span>${d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' })}</span>`).join('')}</div>`;
   document.getElementById('stamp').textContent = 'Live as of ' + new Date().toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 })();
 </script>
